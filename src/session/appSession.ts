@@ -38,6 +38,7 @@ import {
   type BowlPlay,
 } from '../logic/bowlMove'
 import { bowlTotal } from '../logic/bowlProblem'
+import { makeFrogRound } from '../logic/frogProblem'
 import {
   advanceHop,
   arriveFrogNext,
@@ -653,7 +654,7 @@ export function createAppSession(
 
   function startFrog() {
     clearFrogTimer()
-    state.frog = createFrogPlay(makeNoZeroRound(state.mode, ROUND_SIZE, rng))
+    state.frog = createFrogPlay(makeFrogRound(state.mode, rng))
     state.frogSticker = ''
     cancelSpeech()
     state.view = 'frog'

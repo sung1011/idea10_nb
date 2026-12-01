@@ -1931,9 +1931,66 @@ describe('青蛙跳荷叶', () => {
     const problems = session.state.frog!.problems
     expect(problems).toHaveLength(10)
     expect(problems.every(isFrogProblem)).toBe(true)
+    expect(problems.every((item, index) => index === 0 || item.a === problems[index - 1]!.answer)).toBe(true)
     expect(problems.some((item) => item.op === '+')).toBe(true)
     expect(problems.some((item) => item.op === '-')).toBe(true)
     expect(session.state.problems.every((item) => item.a <= 10 && item.answer <= 10)).toBe(true)
+  })
+
+  it('只加新局会换起点；进行中的不连续旧局不改题', () => {
+    const adding = createAppSession({
+      storage: memoryStorage(),
+      rng: mulberry32(421),
+      reducedMotion: () => true,
+    })
+    adding.setMode('add')
+    adding.switchPlay('frog')
+    const added = adding.state.frog!.problems
+    expect(added.every((item) => item.op === '+')).toBe(true)
+    expect(added.some((item, index) => index > 0 && item.a !== added[index - 1]!.answer)).toBe(true)
+    const storage = memoryStorage()
+    const session = createAppSession({
+      storage,
+      rng: mulberry32(423),
+      reducedMotion: () => true,
+    })
+    session.switchPlay('frog')
+    const stale = [
+      { a: 1, b: 2, op: '+' as const, answer: 3 },
+      { a: 8, b: 2, op: '-' as const, answer: 6 },
+      { a: 3, b: 3, op: '+' as const, answer: 6 },
+      { a: 6, b: 1, op: '+' as const, answer: 7 },
+      { a: 9, b: 4, op: '-' as const, answer: 5 },
+      { a: 2, b: 5, op: '+' as const, answer: 7 },
+      { a: 7, b: 2, op: '-' as const, answer: 5 },
+      { a: 4, b: 1, op: '+' as const, answer: 5 },
+      { a: 10, b: 3, op: '-' as const, answer: 7 },
+      { a: 5, b: 2, op: '-' as const, answer: 3 },
+    ]
+    const raw = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as {
+      play: { frog: { problems: typeof stale; index: number; pad: number } }
+    }
+    raw.play.frog.problems = stale
+    raw.play.frog.index = 1
+    raw.play.frog.pad = 8
+    storage.setItem(STORAGE_KEY, JSON.stringify(raw))
+    const loaded = createAppSession({
+      storage,
+      rng: mulberry32(422),
+      reducedMotion: () => true,
+    })
+    expect(loaded.state.frog?.problems).toEqual(stale)
+    expect(loaded.state.frog?.index).toBe(1)
+    expect(loaded.state.frog?.pad).toBe(8)
+    loaded.switchPlay('practice')
+    loaded.switchPlay('frog')
+    expect(loaded.state.frog?.problems).toEqual(stale)
+    expect(loaded.state.frog?.index).toBe(1)
+    loaded.openSettings()
+    loaded.setMode('sub')
+    loaded.closeSettings()
+    expect(loaded.state.view).toBe('frog')
+    expect(loaded.state.frog?.problems).toEqual(stale)
   })
 
   it('选荷叶不跳；答错回到起点仍本题；答对进入下一题', () => {

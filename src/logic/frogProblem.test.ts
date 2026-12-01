@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { makeNoZeroRound, mulberry32, ROUND_SIZE } from './makeProblem'
-import { frogFacesRight, isFrogProblem, padSlot } from './frogProblem'
+import { makeNoZeroRound, mulberry32, problemKey, ROUND_SIZE, type Problem } from './makeProblem'
+import { frogFacesRight, isFrogProblem, makeFrogRound, padSlot } from './frogProblem'
 
 describe('荷叶位置', () => {
   it('1 到 5 在上排，6 到 10 在下排折返，相邻荷叶贴着', () => {
@@ -32,5 +32,91 @@ describe('荷叶位置', () => {
     expect(frogFacesRight(2, 4)).toBe(true)
     expect(frogFacesRight(8, 10)).toBe(false)
     expect(frogFacesRight(5, 6)).toBe(true)
+  })
+})
+
+function chained(round: Problem[]): boolean {
+  return round.every((item, index) => index === 0 || item.a === round[index - 1]!.answer)
+}
+
+function uniqueKeys(round: Problem[]): boolean {
+  return new Set(round.map(problemKey)).size === round.length
+}
+
+describe('青蛙连续出题', () => {
+  it('混合模式 10 题全程接上，不含 0，加减都有，避开原路折返', () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const round = makeFrogRound('mix', mulberry32(seed))
+      expect(round).toHaveLength(ROUND_SIZE)
+      expect(round.every(isFrogProblem)).toBe(true)
+      expect(chained(round)).toBe(true)
+      expect(uniqueKeys(round)).toBe(true)
+      expect(round.some((item) => item.op === '+')).toBe(true)
+      expect(round.some((item) => item.op === '-')).toBe(true)
+      for (let index = 1; index < round.length; index += 1) {
+        const prev = round[index - 1]!
+        const next = round[index]!
+        const reverse = next.op !== prev.op && next.b === prev.b && next.answer === prev.a
+        expect(reverse).toBe(false)
+      }
+    }
+  })
+
+  it('只加碰到 10 换起点，其余连续，能生成 10 题', () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const round = makeFrogRound('add', mulberry32(seed))
+      expect(round).toHaveLength(ROUND_SIZE)
+      expect(round.every((item) => item.op === '+' && isFrogProblem(item))).toBe(true)
+      expect(uniqueKeys(round)).toBe(true)
+      let restarted = false
+      const used = new Set<string>()
+      for (let index = 0; index < round.length; index += 1) {
+        const prev = index === 0 ? null : round[index - 1]!
+        const next = round[index]!
+        if (prev) {
+          if (prev.answer === 10) {
+            expect(next.a).not.toBe(10)
+            restarted = true
+          } else {
+            let open = false
+            for (let step = 1; step <= 10 - prev.answer; step += 1) {
+              if (!used.has(`${prev.answer}+${step}`)) open = true
+            }
+            if (open) expect(next.a).toBe(prev.answer)
+          }
+        }
+        used.add(problemKey(next))
+      }
+      expect(restarted).toBe(true)
+    }
+  })
+
+  it('只减碰到 1 换起点，其余连续，能生成 10 题', () => {
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const round = makeFrogRound('sub', mulberry32(seed))
+      expect(round).toHaveLength(ROUND_SIZE)
+      expect(round.every((item) => item.op === '-' && isFrogProblem(item))).toBe(true)
+      expect(uniqueKeys(round)).toBe(true)
+      let restarted = false
+      const used = new Set<string>()
+      for (let index = 0; index < round.length; index += 1) {
+        const prev = index === 0 ? null : round[index - 1]!
+        const next = round[index]!
+        if (prev) {
+          if (prev.answer === 1) {
+            expect(next.a).not.toBe(1)
+            restarted = true
+          } else {
+            let open = false
+            for (let step = 1; step <= prev.answer - 1; step += 1) {
+              if (!used.has(`${prev.answer}-${step}`)) open = true
+            }
+            if (open) expect(next.a).toBe(prev.answer)
+          }
+        }
+        used.add(problemKey(next))
+      }
+      expect(restarted).toBe(true)
+    }
   })
 })
