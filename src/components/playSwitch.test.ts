@@ -24,12 +24,13 @@ describe('玩法下拉', () => {
     const select = el.querySelector('[data-play-switch]') as HTMLSelectElement
     expect(select.tagName).toBe('SELECT')
     expect(select.getAttribute('aria-label')).toBe('玩法')
-    expect([...select.options].map((item) => item.value)).toEqual(['practice', 'bus', 'seesaw', 'bowl'])
+    expect([...select.options].map((item) => item.value)).toEqual(['practice', 'bus', 'seesaw', 'bowl', 'frog'])
     expect([...select.options].map((item) => item.textContent?.trim())).toEqual([
       '➕ 算式',
       '🚌 坐车',
       '⚖️ 跷跷板',
       '🐭 小老鼠',
+      '🐸 青蛙',
     ])
     expect(select.value).toBe('practice')
     expect(select.options[select.selectedIndex]?.textContent?.trim()).toBe('➕ 算式')
@@ -56,5 +57,11 @@ describe('玩法下拉', () => {
     expect(bowlSelect.value).toBe('bowl')
     expect(bowlSelect.options[bowlSelect.selectedIndex]?.textContent?.trim()).toBe('🐭 小老鼠')
     bowl.vueApp.unmount()
+
+    const frog = mountSwitch('frog')
+    const frogSelect = frog.el.querySelector('[data-play-switch]') as HTMLSelectElement
+    expect(frogSelect.value).toBe('frog')
+    expect(frogSelect.options[frogSelect.selectedIndex]?.textContent?.trim()).toBe('🐸 青蛙')
+    frog.vueApp.unmount()
   })
 })

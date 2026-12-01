@@ -286,4 +286,48 @@ describe('parsePlay', () => {
     const bowlParsed = parsePlay(bowlRaw, 'mix')
     expect(bowlParsed?.bowl).toBeNull()
   })
+
+  it('v4 没有青蛙字段仍可读；含 0 的青蛙题丢掉该局', () => {
+    const problems = makeRound('mix', 10, mulberry32(20))
+    const legacy = parsePlay(
+      {
+        view: 'seesaw',
+        practice: emptyPractice('mix', problems, '🌈'),
+        bus: null,
+        seesaw: createSeesawPlay(problems),
+        bowl: null,
+      },
+      'mix',
+    )
+    expect(legacy?.frog).toBeNull()
+    expect(legacy?.seesaw?.problems).toHaveLength(10)
+
+    const zeros = problems.map((item, index) => (index === 0 ? { a: 5, b: 5, op: '-' as const, answer: 0 } : item))
+    const dropped = parsePlay(
+      {
+        view: 'frog',
+        practice: emptyPractice('mix', problems, '🌈'),
+        bus: null,
+        seesaw: null,
+        bowl: null,
+        frog: {
+          ...createSeesawPlay(problems),
+          problems: zeros,
+          picked: 0,
+          pad: 5,
+          hopStep: 2,
+          motion: 'hop',
+          outcome: 'correct',
+          moving: true,
+          settled: false,
+          accounted: false,
+          locked: true,
+        },
+      },
+      'mix',
+    )
+    expect(dropped?.frog).toBeNull()
+    expect(dropped?.view).toBe('practice')
+    expect(dropped?.practice.problems).toHaveLength(10)
+  })
 })

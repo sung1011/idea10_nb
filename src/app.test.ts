@@ -36,7 +36,7 @@ function playSwitch(el: HTMLElement) {
   return found
 }
 
-function selectPlay(el: HTMLElement, kind: 'practice' | 'bus' | 'seesaw' | 'bowl') {
+function selectPlay(el: HTMLElement, kind: 'practice' | 'bus' | 'seesaw' | 'bowl' | 'frog') {
   const sel = playSwitch(el)
   sel.value = kind
   sel.dispatchEvent(new Event('change', { bubbles: true }))
@@ -261,12 +261,13 @@ describe('界面响应', () => {
     await nextTick()
     const home = playSwitch(el)
     expect(home.value).toBe('practice')
-    expect([...home.options].map((item) => item.value)).toEqual(['practice', 'bus', 'seesaw', 'bowl'])
+    expect([...home.options].map((item) => item.value)).toEqual(['practice', 'bus', 'seesaw', 'bowl', 'frog'])
     expect([...home.options].map((item) => item.textContent?.trim())).toEqual([
       '➕ 算式',
       '🚌 坐车',
       '⚖️ 跷跷板',
       '🐭 小老鼠',
+      '🐸 青蛙',
     ])
     expect(home.options[home.selectedIndex]?.textContent?.trim()).toBe('➕ 算式')
     expect(el.querySelector('[data-go-bus]')).toBeFalsy()
@@ -300,6 +301,12 @@ describe('界面响应', () => {
     expect(el.querySelector('[data-bowl]')?.getAttribute('data-intro')).toBe('bounce')
     expect(el.querySelector('[data-bowl]')?.getAttribute('data-lid')).toBe('away')
     expect(el.querySelector('[data-progress]')?.textContent).toBe('第 1 / 10 题')
+    selectPlay(el, 'frog')
+    await nextTick()
+    expect(playSwitch(el).value).toBe('frog')
+    expect(el.querySelector('[data-pond]')).toBeTruthy()
+    expect(el.querySelectorAll('[data-pad]')).toHaveLength(10)
+    expect(el.querySelector('[data-frog-jump]')).toBeTruthy()
     selectPlay(el, 'bus')
     await nextTick()
     expect(playSwitch(el).value).toBe('bus')

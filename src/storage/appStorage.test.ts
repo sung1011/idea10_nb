@@ -42,7 +42,7 @@ describe('parseSave', () => {
         play: null,
       }),
     ).toEqual({
-      version: 4,
+      version: 5,
       mode: 'add',
       rangeMax: 10,
       roundsCompleted: 2,
@@ -59,15 +59,18 @@ describe('parseSave', () => {
       bowlRoundsCompleted: 0,
       bowlFirstTryCorrect: 0,
       bowlHintCount: 0,
+      frogRoundsCompleted: 0,
+      frogFirstTryCorrect: 0,
+      frogHintCount: 0,
       stickerBag: [],
       stickerBagNext: 0,
       play: null,
     })
   })
 
-  it('旧 v1 统计仍可读并升为 v4，对局为空', () => {
+  it('旧 v1 统计仍可读并升为 v5，对局为空', () => {
     expect(parseSave(v1Stats())).toEqual({
-      version: 4,
+      version: 5,
       mode: 'mix',
       rangeMax: 10,
       roundsCompleted: 12,
@@ -84,6 +87,9 @@ describe('parseSave', () => {
       bowlRoundsCompleted: 0,
       bowlFirstTryCorrect: 0,
       bowlHintCount: 0,
+      frogRoundsCompleted: 0,
+      frogFirstTryCorrect: 0,
+      frogHintCount: 0,
       stickerBag: [],
       stickerBagNext: 0,
       play: null,
@@ -102,7 +108,7 @@ describe('parseSave', () => {
   it('损坏或更高版本返回 null', () => {
     expect(parseSave('{')).toBeNull()
     expect(parseSave({ version: 2, mode: 'mix' })).toBeNull()
-    expect(parseSave({ ...DEFAULT_SAVE, version: 5 })).toBeNull()
+    expect(parseSave({ ...DEFAULT_SAVE, version: 6 })).toBeNull()
     expect(parseSave({ ...DEFAULT_SAVE, mode: 'times' })).toBeNull()
     expect(parseSave({ ...DEFAULT_SAVE, roundsCompleted: -1 })).toBeNull()
   })
@@ -174,7 +180,7 @@ describe('parseSave', () => {
         seesaw: null,
       },
     })
-    expect(parsed?.version).toBe(4)
+    expect(parsed?.version).toBe(5)
     expect(parsed?.play?.practice.index).toBe(3)
     expect(parsed?.play?.practice.input).toBe('4')
     expect(parsed?.play?.bus?.trip.stations).toHaveLength(10)
@@ -183,10 +189,14 @@ describe('parseSave', () => {
     expect(parsed?.seesawRoundsCompleted).toBe(1)
   })
 
-  it('按 0.6.10 的 v3 规则读 v4 档会失败，不能当可写', () => {
+  it('v4 升到 v5；按 0.6.16 的 v4 规则读 v5 会失败', () => {
     const v4 = { ...DEFAULT_SAVE, version: 4, roundsCompleted: 6 }
-    expect(v4.version === 1 || v4.version === 2 || v4.version === 3).toBe(false)
-    expect(parseSave(v4)?.version).toBe(4)
+    expect(parseSave(v4)?.version).toBe(5)
+    expect(parseSave(v4)?.roundsCompleted).toBe(6)
+    expect(parseSave(v4)?.frogRoundsCompleted).toBe(0)
+    const v5 = { ...DEFAULT_SAVE, version: 5, roundsCompleted: 6 }
+    const oldClientAccepts = v5.version === 1 || v5.version === 2 || v5.version === 3 || v5.version === 4
+    expect(oldClientAccepts).toBe(false)
   })
 
   it('跷跷板坏则丢掉跷跷板，保留算术坐车和统计', () => {
@@ -229,7 +239,7 @@ describe('load / write / reset', () => {
   })
 
   it('更高版本不覆盖', () => {
-    const raw = JSON.stringify({ ...DEFAULT_SAVE, version: 5, roundsCompleted: 9 })
+    const raw = JSON.stringify({ ...DEFAULT_SAVE, version: 6, roundsCompleted: 9 })
     const storage = memoryStorage({ [STORAGE_KEY]: raw })
     const loaded = loadSave(storage)
     expect(loaded.writable).toBe(false)
@@ -314,7 +324,7 @@ describe('load / write / reset', () => {
         seesaw: null,
       },
     })
-    expect(missing?.version).toBe(4)
+    expect(missing?.version).toBe(5)
     expect(missing?.rangeMax).toBe(10)
     expect(missing?.play?.practice.problems).toHaveLength(10)
     expect(parseSave({ ...DEFAULT_SAVE, rangeMax: 50 })?.rangeMax).toBe(50)
@@ -323,7 +333,7 @@ describe('load / write / reset', () => {
     expect(parseSave({ ...DEFAULT_SAVE, rangeMax: 12.6 })?.rangeMax).toBe(13)
     expect(parseSave({ ...DEFAULT_SAVE, rangeMax: 2000 })?.rangeMax).toBe(999)
     expect(parseSave({ ...DEFAULT_SAVE, rangeMax: 'abc' })?.rangeMax).toBe(10)
-    expect(STORAGE_VERSION).toBe(4)
+    expect(STORAGE_VERSION).toBe(5)
     expect(STORAGE_KEY).toBe('idea10Nb.v1')
   })
 })

@@ -16,6 +16,8 @@ import {
   type StopKind,
 } from '../logic/busRoute'
 import { bowlForDisk, type BowlPlay } from '../logic/bowlMove'
+import { frogForDisk, type FrogPlay } from '../logic/frogMove'
+import { isFrogProblem } from '../logic/frogProblem'
 import { RANGE_LIMIT, RANGE_MAX, ROUND_SIZE, type Mode, type Op, type Problem } from '../logic/makeProblem'
 import { isLegacyStickerEmoji, isStickerId, type StickerId } from '../logic/stickerPool'
 import { seesawForDisk, type SeesawPlay } from '../logic/seesawMove'
@@ -32,6 +34,8 @@ export type GameView =
   | 'seesawComplete'
   | 'bowl'
   | 'bowlComplete'
+  | 'frog'
+  | 'frogComplete'
 
 export type PracticeSnapshot = {
   mode: Mode
@@ -55,9 +59,11 @@ export type PlaySnapshot = {
   bus: BusPlay | null
   seesaw: SeesawPlay | null
   bowl: BowlPlay | null
+  frog: FrogPlay | null
   busSticker?: StickerId
   seesawSticker?: StickerId
   bowlSticker?: StickerId
+  frogSticker?: StickerId
 }
 
 const ANIMAL_KINDS: AnimalKind[] = ['cat', 'rabbit', 'bear', 'bird', 'frog']
@@ -97,7 +103,9 @@ function isGameView(value: unknown): value is GameView {
     value === 'seesaw' ||
     value === 'seesawComplete' ||
     value === 'bowl' ||
-    value === 'bowlComplete'
+    value === 'bowlComplete' ||
+    value === 'frog' ||
+    value === 'frogComplete'
   )
 }
 
@@ -348,6 +356,62 @@ export function emptyPractice(mode: Mode, problems: Problem[], stickerEmoji: str
   }
 }
 
+function parseFrogMotion(value: unknown): FrogPlay['motion'] {
+  if (value === 'idle' || value === 'hop' || value === 'cheer' || value === 'splash' || value === 'return') {
+    return value
+  }
+  return 'idle'
+}
+
+function parseFrog(raw: unknown): FrogPlay | null {
+  if (raw == null) return null
+  if (!isRecord(raw)) return null
+  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
+  const problems: Problem[] = []
+  const keys = new Set<string>()
+  for (const item of raw.problems) {
+    const problem = parseProblem(item, 'mix')
+    if (!problem || !isFrogProblem(problem)) return null
+    const key = `${problem.a}${problem.op}${problem.b}`
+    if (keys.has(key)) return null
+    keys.add(key)
+    problems.push(problem)
+  }
+  const settled = raw.settled === true
+  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
+  if (index == null) return null
+  const picked = intIn(raw.picked, 0, 10)
+  const pad = intIn(raw.pad, 1, 10)
+  if (picked == null || pad == null) return null
+  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
+  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
+  if (!wrongOnce || !hintOnce) return null
+  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
+  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
+  if (firstTryThisRound == null || hintThisRound == null) return null
+  if (raw.accounted !== true && raw.accounted !== false) return null
+  if (raw.locked !== true && raw.locked !== false) return null
+  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
+  const play: FrogPlay = {
+    problems,
+    index,
+    picked,
+    pad,
+    hopStep: 0,
+    motion: parseFrogMotion(raw.motion),
+    outcome: raw.outcome,
+    moving: raw.moving === true,
+    settled,
+    accounted: raw.accounted,
+    locked: raw.locked,
+    wrongOnce,
+    hintOnce,
+    firstTryThisRound,
+    hintThisRound,
+  }
+  return frogForDisk(play)
+}
+
 function parseBowlMotion(value: unknown): BowlPlay['motion'] {
   if (value === 'idle' || value === 'cheer' || value === 'shake') return value
   return 'idle'
@@ -482,11 +546,18 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (raw.bowl != null) {
     bowl = parseBowl(raw.bowl, mode)
   }
+  let frog: FrogPlay | null = null
+  if (raw.frog != null) {
+    frog = parseFrog(raw.frog)
+  }
   let view = raw.view
   if ((view === 'seesaw' || view === 'seesawComplete') && !seesaw) {
     view = practice.settled ? 'complete' : 'practice'
   }
   if ((view === 'bowl' || view === 'bowlComplete') && !bowl) {
+    view = practice.settled ? 'complete' : 'practice'
+  }
+  if ((view === 'frog' || view === 'frogComplete') && !frog) {
     view = practice.settled ? 'complete' : 'practice'
   }
   if ((view === 'bus' || view === 'busComplete') && !bus) return null
@@ -496,18 +567,23 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (view === 'seesaw' && seesaw?.settled) view = 'seesawComplete'
   if (view === 'bowlComplete' && bowl && !bowl.settled) view = 'bowl'
   if (view === 'bowl' && bowl?.settled) view = 'bowlComplete'
+  if (view === 'frogComplete' && frog && !frog.settled) view = 'frog'
+  if (view === 'frog' && frog?.settled) view = 'frogComplete'
   const busSticker = isStickerId(raw.busSticker) ? raw.busSticker : undefined
   const seesawSticker = isStickerId(raw.seesawSticker) ? raw.seesawSticker : undefined
   const bowlSticker = isStickerId(raw.bowlSticker) ? raw.bowlSticker : undefined
+  const frogSticker = isStickerId(raw.frogSticker) ? raw.frogSticker : undefined
   return {
     view,
     practice,
     bus,
     seesaw,
     bowl,
+    frog,
     ...(busSticker ? { busSticker } : {}),
     ...(seesawSticker ? { seesawSticker } : {}),
     ...(bowlSticker ? { bowlSticker } : {}),
+    ...(frogSticker ? { frogSticker } : {}),
   }
 }
 
@@ -558,7 +634,9 @@ export function gameViewFrom(
     source === 'seesaw' ||
     source === 'seesawComplete' ||
     source === 'bowl' ||
-    source === 'bowlComplete'
+    source === 'bowlComplete' ||
+    source === 'frog' ||
+    source === 'frogComplete'
   ) {
     return source
   }

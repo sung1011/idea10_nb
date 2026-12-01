@@ -9,6 +9,8 @@ import { displayStickerId } from './logic/stickerPool'
 import { createAppSession } from './session/appSession'
 import bowlCompleteView from './views/bowlCompleteView.vue'
 import bowlView from './views/bowlView.vue'
+import frogCompleteView from './views/frogCompleteView.vue'
+import frogView from './views/frogView.vue'
 import busCompleteView from './views/busCompleteView.vue'
 import busView from './views/busView.vue'
 import completeView from './views/completeView.vue'
@@ -36,6 +38,7 @@ const mathStickerId = computed(() => displayStickerId(state.stickerId, false))
 const busStickerId = computed(() => displayStickerId(state.busSticker, true))
 const seesawStickerId = computed(() => displayStickerId(state.seesawSticker, true))
 const bowlStickerId = computed(() => displayStickerId(state.bowlSticker, true))
+const frogStickerId = computed(() => displayStickerId(state.frogSticker, true))
 const reducedMotion = computed(
   () =>
     typeof window !== 'undefined' &&
@@ -157,6 +160,19 @@ onUnmounted(() => {
       @again="session.anotherBowl"
     />
 
+    <frog-view
+      v-else-if="state.view === 'frog' && state.frog"
+      :play="state.frog"
+      @pick="session.frogPick"
+      @jump="session.frogJump"
+    />
+
+    <frog-complete-view
+      v-else-if="state.view === 'frogComplete'"
+      :sticker-id="frogStickerId"
+      @again="session.anotherFrog"
+    />
+
     <parent-settings-view
       v-else-if="state.view === 'settings'"
       :mode="state.mode"
@@ -174,6 +190,9 @@ onUnmounted(() => {
       :bowl-rounds-completed="state.stats.bowlRoundsCompleted"
       :bowl-first-try-correct="state.stats.bowlFirstTryCorrect"
       :bowl-hint-count="state.stats.bowlHintCount"
+      :frog-rounds-completed="state.stats.frogRoundsCompleted"
+      :frog-first-try-correct="state.stats.frogFirstTryCorrect"
+      :frog-hint-count="state.stats.frogHintCount"
       :storage-message="state.storageMessage"
       :reset-confirming="state.resetConfirming"
       :build-version="versions.buildVersion"

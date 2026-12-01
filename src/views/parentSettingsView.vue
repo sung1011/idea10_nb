@@ -23,6 +23,9 @@ const props = defineProps<{
   bowlRoundsCompleted: number
   bowlFirstTryCorrect: number
   bowlHintCount: number
+  frogRoundsCompleted: number
+  frogFirstTryCorrect: number
+  frogHintCount: number
   storageMessage: string
   resetConfirming: boolean
   buildVersion: string
@@ -126,7 +129,7 @@ function commitRange() {
         />
         <span>以内</span>
       </label>
-      <p class="hint">只作用于普通算式，坐车、跷跷板、盖碗仍是 10 以内。</p>
+      <p class="hint">只作用于普通算式，坐车、跷跷板、小老鼠、青蛙仍是 10 以内。</p>
 
       <p class="label">本机记录</p>
       <ul class="stats">
@@ -153,13 +156,19 @@ function commitRange() {
         <li>首次答对 {{ bowlFirstTryCorrect }}</li>
         <li>盖碗提示 {{ bowlHintCount }}</li>
       </ul>
+      <p class="label">青蛙</p>
+      <ul class="stats">
+        <li>青蛙次数 {{ frogRoundsCompleted }}</li>
+        <li>首次答对 {{ frogFirstTryCorrect }}</li>
+        <li>青蛙提示 {{ frogHintCount }}</li>
+      </ul>
       <p v-if="storageMessage" class="warn">{{ storageMessage }}</p>
 
       <template v-if="!resetConfirming">
         <button type="button" class="danger" @click="emit('resetAsk')">重置本应用数据</button>
       </template>
       <div v-else class="confirm">
-        <p>只清除本应用在这台设备上的练习记录、坐车记录、跷跷板记录、盖碗记录和设置，不能恢复。</p>
+        <p>只清除本应用在这台设备上的练习记录、坐车记录、跷跷板记录、盖碗记录、青蛙记录和设置，不能恢复。</p>
         <div class="row">
           <button type="button" class="ghost" @click="emit('resetCancel')">取消</button>
           <button type="button" class="danger" @click="emit('resetConfirm')">确认重置</button>

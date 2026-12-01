@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ACKED_VERSION_KEY } from '../logic/appVersion'
+import { isFrogProblem } from '../logic/frogProblem'
 import { isZeroRelated, mulberry32, problemKey, type Problem } from '../logic/makeProblem'
 import { currentStation, onboardCount } from '../logic/busMove'
 import { STATION_COUNT } from '../logic/busRoute'
@@ -670,7 +671,7 @@ describe('自动存档恢复', () => {
     expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}').version).toBe(1)
     session.tapDigit('3')
     const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
-    expect(saved.version).toBe(4)
+    expect(saved.version).toBe(5)
     expect(saved.play.practice.input).toBe('3')
     expect(saved.roundsCompleted).toBe(7)
     const again = createAppSession({ storage, rng: mulberry32(61) })
@@ -703,7 +704,7 @@ describe('自动存档恢复', () => {
   })
 
   it('更高版本不覆盖；写失败不改统计', () => {
-    const raw = JSON.stringify({ ...DEFAULT_SAVE, version: 5, roundsCompleted: 9 })
+    const raw = JSON.stringify({ ...DEFAULT_SAVE, version: 6, roundsCompleted: 9 })
     const frozen = memoryStorage({ [STORAGE_KEY]: raw, otherApp: 'keep' })
     const blocked = createAppSession({ storage: frozen, rng: mulberry32(64) })
     blocked.tapDigit('1')
@@ -1190,7 +1191,7 @@ describe('跷跷板会话', () => {
     again.openSeesaw()
     expect(again.state.view).toBe('seesaw')
     const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
-    expect(saved.version).toBe(4)
+    expect(saved.version).toBe(5)
     expect(saved.play.practice.input).toBe('4')
     expect(saved.play.bus.stationIndex).toBe(index)
   })
@@ -1471,7 +1472,7 @@ describe('盖碗会话', () => {
     expect(loaded.state.view).toBe('bowl')
     expect(loaded.state.bowl?.index).toBe(0)
     const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}')
-    expect(saved.version).toBe(4)
+    expect(saved.version).toBe(5)
     expect(saved.play.practice.input).toBe('7')
     expect(saved.play.bus.stationIndex).toBe(station)
     expect(saved.play.seesaw.input).toBe('2')
@@ -1534,7 +1535,7 @@ describe('盖碗会话', () => {
     expect(loaded.state.bowl?.input).toBe('4')
     expect(loaded.state.bowl?.motion).toBe('idle')
     expect(loaded.state.bowl?.problems).toHaveLength(10)
-    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}').version).toBe(4)
+    expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}').version).toBe(5)
     expect(STORAGE_KEY).toBe('idea10Nb.v1')
   })
 
@@ -1915,6 +1916,170 @@ describe('图形玩法新题不含 0', () => {
     expect(again.state.seesaw?.problems).toEqual(oldZeros)
     again.switchPlay('bowl')
     expect(again.state.bowl?.problems).toEqual(oldZeros)
+  })
+})
+
+describe('青蛙跳荷叶', () => {
+  it('新局 10 题不含 0，加减都有，不跟算式范围', () => {
+    const session = createAppSession({
+      storage: memoryStorage(),
+      rng: mulberry32(410),
+      reducedMotion: () => true,
+    })
+    session.setRangeMax(50)
+    session.switchPlay('frog')
+    const problems = session.state.frog!.problems
+    expect(problems).toHaveLength(10)
+    expect(problems.every(isFrogProblem)).toBe(true)
+    expect(problems.some((item) => item.op === '+')).toBe(true)
+    expect(problems.some((item) => item.op === '-')).toBe(true)
+    expect(session.state.problems.every((item) => item.a <= 10 && item.answer <= 10)).toBe(true)
+  })
+
+  it('选荷叶不跳；答错回到起点仍本题；答对进入下一题', () => {
+    const clocks = instantDelay()
+    const session = createAppSession({
+      storage: memoryStorage(),
+      rng: mulberry32(411),
+      reducedMotion: () => true,
+      delay: clocks.delay,
+      cancelDelay: clocks.cancelDelay,
+    })
+    session.switchPlay('frog')
+    const play = session.state.frog!
+    const problem = play.problems[0]!
+    session.frogPick(problem.a)
+    expect(play.picked).toBe(0)
+    expect(play.pad).toBe(problem.a)
+    const wrong = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find((pad) => pad !== problem.a && pad !== problem.answer)!
+    session.frogPick(wrong)
+    expect(play.picked).toBe(wrong)
+    expect(play.pad).toBe(problem.a)
+    expect(play.motion).toBe('idle')
+    session.frogJump()
+    expect(play.index).toBe(0)
+    expect(play.pad).toBe(problem.a)
+    expect(play.picked).toBe(0)
+    expect(play.motion).toBe('idle')
+    expect(play.wrongOnce[0]).toBe(true)
+    session.frogPick(problem.answer)
+    session.frogJump()
+    expect(play.index).toBe(1)
+    expect(play.pad).toBe(play.problems[1]!.a)
+    expect(play.picked).toBe(0)
+    expect(play.motion).toBe('idle')
+    expect(play.firstTryThisRound).toBe(0)
+  })
+
+  it('选中后刷新仍是本题；答对过程的存档已是下一题 idle', () => {
+    const storage = memoryStorage()
+    const timer = mockDelay()
+    const session = createAppSession({
+      storage,
+      rng: mulberry32(412),
+      reducedMotion: () => false,
+      delay: timer.delay,
+      cancelDelay: timer.cancel,
+    })
+    session.switchPlay('frog')
+    const problem = session.state.frog!.problems[0]!
+    session.frogPick(problem.answer)
+    const held = createAppSession({
+      storage,
+      rng: mulberry32(413),
+      reducedMotion: () => true,
+    })
+    expect(held.state.view).toBe('frog')
+    expect(held.state.frog?.index).toBe(0)
+    expect(held.state.frog?.picked).toBe(problem.answer)
+    expect(held.state.frog?.pad).toBe(problem.a)
+    expect(held.state.frog?.motion).toBe('idle')
+    const jumper = createAppSession({
+      storage,
+      rng: mulberry32(419),
+      reducedMotion: () => false,
+      delay: timer.delay,
+      cancelDelay: timer.cancel,
+    })
+    jumper.frogJump()
+    expect(jumper.state.frog?.motion).toBe('hop')
+    expect(jumper.state.frog?.index).toBe(0)
+    const disk = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as {
+      play: { frog: { index: number; motion: string; picked: number } }
+    }
+    expect(disk.play.frog.motion).toBe('idle')
+    expect(disk.play.frog.index).toBe(1)
+    expect(disk.play.frog.picked).toBe(0)
+    const restored = createAppSession({
+      storage,
+      rng: mulberry32(414),
+      reducedMotion: () => true,
+    })
+    expect(restored.state.frog?.index).toBe(1)
+    expect(restored.state.frog?.motion).toBe('idle')
+    expect(restored.state.frog?.pad).toBe(restored.state.frog?.problems[1]!.a)
+  })
+
+  it('做完十题发一张贴纸，刷新不重复计次', () => {
+    const storage = memoryStorage()
+    const clocks = instantDelay()
+    const session = createAppSession({
+      storage,
+      rng: mulberry32(415),
+      reducedMotion: () => true,
+      delay: clocks.delay,
+      cancelDelay: clocks.cancelDelay,
+    })
+    session.switchPlay('frog')
+    while (!session.state.frog?.settled) {
+      const play = session.state.frog!
+      session.frogPick(play.problems[play.index]!.answer)
+      session.frogJump()
+    }
+    expect(session.state.view).toBe('frogComplete')
+    expect(session.state.stats.frogRoundsCompleted).toBe(1)
+    expect(session.state.frogSticker).toBeTruthy()
+    expect(session.state.stickerBag.next).toBe(1)
+    const again = createAppSession({ storage, rng: mulberry32(416), reducedMotion: () => true })
+    expect(again.state.view).toBe('frogComplete')
+    expect(again.state.stats.frogRoundsCompleted).toBe(1)
+    expect(again.state.frogSticker).toBe(session.state.frogSticker)
+    again.switchPlay('practice')
+    again.switchPlay('frog')
+    expect(again.state.view).toBe('frogComplete')
+    expect(again.state.stats.frogRoundsCompleted).toBe(1)
+  })
+
+  it('v4 档升到 v5，原玩法还在，青蛙从空开始', () => {
+    const storage = memoryStorage()
+    const session = createAppSession({ storage, rng: mulberry32(417), reducedMotion: () => true })
+    session.tapDigit('4')
+    session.switchPlay('seesaw')
+    session.seesawTapDigit('2')
+    const raw = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as {
+      version: number
+      frogRoundsCompleted?: number
+      play: { frog?: unknown; frogSticker?: unknown; seesaw: { input: string } }
+    }
+    raw.version = 4
+    delete raw.frogRoundsCompleted
+    delete raw.play.frog
+    delete raw.play.frogSticker
+    storage.setItem(STORAGE_KEY, JSON.stringify(raw))
+    const loaded = createAppSession({ storage, rng: mulberry32(418), reducedMotion: () => true })
+    expect(loaded.state.view).toBe('seesaw')
+    expect(loaded.state.seesaw?.input).toBe('2')
+    expect(loaded.state.frog).toBeNull()
+    expect(loaded.state.stats.frogRoundsCompleted).toBe(0)
+    loaded.switchPlay('practice')
+    expect(loaded.state.input).toBe('4')
+    loaded.switchPlay('frog')
+    expect(loaded.state.frog?.problems.every(isFrogProblem)).toBe(true)
+    const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}') as { version: number }
+    expect(saved.version).toBe(5)
+    loaded.openSettings()
+    loaded.closeSettings()
+    expect(loaded.state.view).toBe('frog')
   })
 })
 

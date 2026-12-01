@@ -39,6 +39,24 @@ import {
 } from '../logic/bowlMove'
 import { bowlTotal } from '../logic/bowlProblem'
 import {
+  advanceHop,
+  arriveFrogNext,
+  beginFrogCheer,
+  beginFrogReturn,
+  beginFrogSplash,
+  confirmFrog,
+  createFrogPlay,
+  FROG_CHEER_MS,
+  FROG_HOP_MS,
+  FROG_RETURN_MS,
+  FROG_SPLASH_MS,
+  frogForDisk,
+  hasFrogProgress,
+  restoreFrog,
+  selectFrogPad,
+  type FrogPlay,
+} from '../logic/frogMove'
+import {
   isCorrect,
   makeNoZeroRound,
   makeRound,
@@ -82,6 +100,7 @@ import {
   browserStorage,
   DEFAULT_SAVE,
   loadSave,
+  STORAGE_VERSION,
   resetSave,
   writeSave,
   type SaveData,
@@ -105,6 +124,8 @@ export type View =
   | 'seesawComplete'
   | 'bowl'
   | 'bowlComplete'
+  | 'frog'
+  | 'frogComplete'
 
 export const STICKERS = LEGACY_STICKER_EMOJIS
 export {
@@ -119,6 +140,10 @@ export {
   BOWL_COVER_MS,
   BOWL_CELEBRATE_MS,
   BOWL_SHAKE_MS,
+  FROG_CHEER_MS,
+  FROG_HOP_MS,
+  FROG_RETURN_MS,
+  FROG_SPLASH_MS,
 }
 
 export type AppState = {
@@ -146,10 +171,12 @@ export type AppState = {
   busSticker: StickerId | ''
   seesawSticker: StickerId | ''
   bowlSticker: StickerId | ''
+  frogSticker: StickerId | ''
   stickerBag: StickerBag
   bus: BusPlay | null
   seesaw: SeesawPlay | null
   bowl: BowlPlay | null
+  frog: FrogPlay | null
 }
 
 export function hasRoundProgress(state: AppState): boolean {
@@ -169,7 +196,8 @@ export function hasBusyProgress(state: AppState): boolean {
     hasRoundProgress(state) ||
     playHasProgress(state.bus) ||
     hasSeesawProgress(state.seesaw) ||
-    hasBowlProgress(state.bowl)
+    hasBowlProgress(state.bowl) ||
+    hasFrogProgress(state.frog)
   )
 }
 
@@ -205,6 +233,7 @@ export function createAppSession(
   let busTimer = 0
   let seesawTimer = 0
   let bowlTimer = 0
+  let frogTimer = 0
   let hydrated = false
   const synthOf = () =>
     options.synth !== undefined
@@ -212,7 +241,7 @@ export function createAppSession(
       : wrapBrowserSynth(typeof window !== 'undefined' ? window.speechSynthesis : null)
 
   const statsOnly = (data: SaveData): SaveData => ({
-    version: 4,
+    version: STORAGE_VERSION,
     mode: data.mode,
     rangeMax: normalizeRange(data.rangeMax),
     roundsCompleted: data.roundsCompleted,
@@ -229,6 +258,9 @@ export function createAppSession(
     bowlRoundsCompleted: data.bowlRoundsCompleted ?? 0,
     bowlFirstTryCorrect: data.bowlFirstTryCorrect ?? 0,
     bowlHintCount: data.bowlHintCount ?? 0,
+    frogRoundsCompleted: data.frogRoundsCompleted ?? 0,
+    frogFirstTryCorrect: data.frogFirstTryCorrect ?? 0,
+    frogHintCount: data.frogHintCount ?? 0,
     stickerBag: data.stickerBag ?? [],
     stickerBagNext: data.stickerBagNext ?? 0,
     play: data.play ?? null,
@@ -259,10 +291,12 @@ export function createAppSession(
     busSticker: '',
     seesawSticker: '',
     bowlSticker: '',
+    frogSticker: '',
     stickerBag: parseStickerBag(loaded.data.stickerBag, loaded.data.stickerBagNext),
     bus: null,
     seesaw: null,
     bowl: null,
+    frog: null,
   })
 
   function clearBusTimer() {
@@ -283,6 +317,13 @@ export function createAppSession(
     if (bowlTimer) {
       cancelDelay(bowlTimer)
       bowlTimer = 0
+    }
+  }
+
+  function clearFrogTimer() {
+    if (frogTimer) {
+      cancelDelay(frogTimer)
+      frogTimer = 0
     }
   }
 
@@ -316,15 +357,18 @@ export function createAppSession(
       : state.bowl
         ? bowlForDisk(state.bowl)
         : null
+    const frog = state.frog ? frogForDisk(state.frog) : null
     return {
       view,
       practice,
       bus: state.bus ? busForDisk(state.bus) : null,
       seesaw,
       bowl,
+      frog,
       ...(isStickerId(state.busSticker) ? { busSticker: state.busSticker } : {}),
       ...(isStickerId(state.seesawSticker) ? { seesawSticker: state.seesawSticker } : {}),
       ...(isStickerId(state.bowlSticker) ? { bowlSticker: state.bowlSticker } : {}),
+      ...(isStickerId(state.frogSticker) ? { frogSticker: state.frogSticker } : {}),
     }
   }
 
@@ -576,14 +620,56 @@ export function createAppSession(
     startLiveBowlIntro(state.bowl)
   }
 
+  function finishFrog() {
+    const play = state.frog
+    if (!play || !play.settled || play.accounted) return
+    play.accounted = true
+    state.frogSticker = awardSticker()
+    state.view = 'frogComplete'
+    persistAll({
+      ...state.stats,
+      frogRoundsCompleted: state.stats.frogRoundsCompleted + 1,
+      frogFirstTryCorrect: state.stats.frogFirstTryCorrect + play.firstTryThisRound,
+      frogHintCount: state.stats.frogHintCount + play.hintThisRound,
+    })
+  }
+
+  function flushFrogMove() {
+    const play = state.frog
+    if (!play?.moving) {
+      clearFrogTimer()
+      return
+    }
+    clearFrogTimer()
+    if (play.outcome === 'correct' || play.motion === 'cheer') {
+      const next = arriveFrogNext(play)
+      if (next === 'done') finishFrog()
+      else persistAll()
+      return
+    }
+    restoreFrog(play)
+    persistAll()
+  }
+
+  function startFrog() {
+    clearFrogTimer()
+    state.frog = createFrogPlay(makeNoZeroRound(state.mode, ROUND_SIZE, rng))
+    state.frogSticker = ''
+    cancelSpeech()
+    state.view = 'frog'
+    persistAll()
+  }
+
   if (loaded.data.play) {
     applyPractice(loaded.data.play.practice)
     state.bus = loaded.data.play.bus
     state.seesaw = loaded.data.play.seesaw
     state.bowl = loaded.data.play.bowl
+    state.frog = loaded.data.play.frog
     state.busSticker = loaded.data.play.busSticker ?? ''
     state.seesawSticker = loaded.data.play.seesawSticker ?? ''
     state.bowlSticker = loaded.data.play.bowlSticker ?? ''
+    state.frogSticker = loaded.data.play.frogSticker ?? ''
     state.view = loaded.data.play.view
   } else {
     startRound(state.mode)
@@ -592,6 +678,7 @@ export function createAppSession(
   if (state.bus?.settled && !state.bus.accounted) finishBus()
   if (state.seesaw?.settled && !state.seesaw.accounted) finishSeesaw()
   if (state.bowl?.settled && !state.bowl.accounted) finishBowl()
+  if (state.frog?.settled && !state.frog.accounted) finishFrog()
 
   function tapDigit(digit: string) {
     if (state.view !== 'practice' || state.locked || state.settled) return
@@ -657,6 +744,7 @@ export function createAppSession(
     flushBusMove()
     flushSeesawMove()
     flushBowlMove()
+    flushFrogMove()
     if (state.view !== 'settings') {
       state.settingsOpenedView = state.view
     }
@@ -693,6 +781,12 @@ export function createAppSession(
         state.view = 'bowl'
         persistAll()
         if (state.bowl) startLiveBowlIntro(state.bowl)
+        return
+      }
+      if (openedView === 'frog' || openedView === 'frogComplete') {
+        state.view = openedView
+        persistAll()
+        return
       }
       return
     }
@@ -707,6 +801,11 @@ export function createAppSession(
       return
     }
     if (openedView === 'bowl' || openedView === 'bowlComplete') {
+      state.view = openedView
+      persistAll()
+      return
+    }
+    if (openedView === 'frog' || openedView === 'frogComplete') {
       state.view = openedView
       persistAll()
       return
@@ -740,6 +839,7 @@ export function createAppSession(
     flushBusMove()
     flushSeesawMove()
     flushBowlMove()
+    flushFrogMove()
     if (state.bus?.settled) {
       state.view = 'busComplete'
       persistAll()
@@ -758,6 +858,7 @@ export function createAppSession(
     flushBusMove()
     flushSeesawMove()
     flushBowlMove()
+    flushFrogMove()
     if (state.settled) {
       state.view = 'complete'
       persistAll()
@@ -772,6 +873,7 @@ export function createAppSession(
     flushBusMove()
     flushSeesawMove()
     flushBowlMove()
+    flushFrogMove()
     if (state.seesaw?.settled) {
       state.view = 'seesawComplete'
       persistAll()
@@ -790,6 +892,7 @@ export function createAppSession(
     flushBusMove()
     flushSeesawMove()
     flushBowlMove()
+    flushFrogMove()
     if (state.bowl?.settled) {
       state.view = 'bowlComplete'
       persistAll()
@@ -808,7 +911,32 @@ export function createAppSession(
     if (kind === 'practice') openPractice()
     else if (kind === 'bus') openBus()
     else if (kind === 'seesaw') openSeesaw()
-    else openBowl()
+    else if (kind === 'bowl') openBowl()
+    else openFrog()
+  }
+
+  function openFrog() {
+    cancelSpeech()
+    flushBusMove()
+    flushSeesawMove()
+    flushBowlMove()
+    flushFrogMove()
+    if (state.frog?.settled) {
+      state.view = 'frogComplete'
+      persistAll()
+      return
+    }
+    if (!state.frog) {
+      startFrog()
+      return
+    }
+    state.view = 'frog'
+    persistAll()
+  }
+
+  function anotherFrog() {
+    if (state.view !== 'frogComplete') return
+    startFrog()
   }
 
   function anotherBus() {
@@ -845,6 +973,7 @@ export function createAppSession(
     clearBusTimer()
     clearSeesawTimer()
     clearBowlTimer()
+    clearFrogTimer()
     state.writable = true
     state.storageMessage = ''
     state.stats = { ...DEFAULT_SAVE }
@@ -854,10 +983,12 @@ export function createAppSession(
     state.busSticker = ''
     state.seesawSticker = ''
     state.bowlSticker = ''
+    state.frogSticker = ''
     state.stickerEmoji = STICKERS[0]
     state.bus = null
     state.seesaw = null
     state.bowl = null
+    state.frog = null
     cancelSpeech()
     startRound(DEFAULT_SAVE.mode)
   }
@@ -1007,8 +1138,98 @@ export function createAppSession(
     })
   }
 
+  function withFrog(action: (play: FrogPlay) => void) {
+    const play = state.frog
+    if (!play || state.view !== 'frog' || play.settled) return
+    action(play)
+  }
+
+  function frogPick(pad: number) {
+    withFrog((play) => {
+      if (selectFrogPad(play, pad)) persistAll()
+    })
+  }
+
+  function queueFrog(ms: number, fn: () => void) {
+    clearFrogTimer()
+    frogTimer = delay(() => {
+      frogTimer = 0
+      fn()
+    }, ms)
+  }
+
+  function runFrogArrive() {
+    const play = state.frog
+    if (!play?.moving) return
+    const next = arriveFrogNext(play)
+    if (next === 'done') finishFrog()
+    else persistAll()
+  }
+
+  function runFrogRestore() {
+    const play = state.frog
+    if (!play?.moving) return
+    restoreFrog(play)
+    persistAll()
+  }
+
+  function runFrogReturn() {
+    const play = state.frog
+    if (!play?.moving) return
+    beginFrogReturn(play)
+    persistAll()
+    queueFrog(reducedMotion() ? 0 : FROG_RETURN_MS, runFrogRestore)
+  }
+
+  function runFrogLanded() {
+    const play = state.frog
+    if (!play?.moving) return
+    if (play.outcome === 'correct') {
+      beginFrogCheer(play)
+      persistAll()
+      queueFrog(FROG_CHEER_MS, runFrogArrive)
+      return
+    }
+    beginFrogSplash(play)
+    persistAll()
+    queueFrog(reducedMotion() ? 0 : FROG_SPLASH_MS, runFrogReturn)
+  }
+
+  function runFrogHop() {
+    const play = state.frog
+    if (!play?.moving || play.motion !== 'hop') return
+    const step = advanceHop(play)
+    if (step === 'mid') {
+      persistAll()
+      queueFrog(FROG_HOP_MS, runFrogHop)
+      return
+    }
+    runFrogLanded()
+  }
+
+  function frogJump() {
+    withFrog((play) => {
+      const result = confirmFrog(play)
+      if (result === 'empty' || result === 'locked') return
+      persistAll()
+      if (reducedMotion()) {
+        play.pad = play.picked
+        runFrogLanded()
+        return
+      }
+      queueFrog(FROG_HOP_MS, runFrogHop)
+    })
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     if (isEditableTarget(event.target)) return
+    if (state.view === 'frog') {
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        frogJump()
+      }
+      return
+    }
     if (state.view === 'bowl') {
       if (event.key >= '0' && event.key <= '9') {
         event.preventDefault()
@@ -1167,6 +1388,7 @@ export function createAppSession(
     clearBusTimer()
     clearSeesawTimer()
     clearBowlTimer()
+    clearFrogTimer()
     cancelSpeech()
   }
 
@@ -1189,6 +1411,11 @@ export function createAppSession(
     anotherBus,
     anotherSeesaw,
     anotherBowl,
+    openFrog,
+    anotherFrog,
+    frogPick,
+    frogJump,
+    flushFrogMove,
     requestReset,
     cancelReset,
     confirmReset,
