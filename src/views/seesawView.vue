@@ -33,9 +33,9 @@ const target = computed(() => (problem.value ? seesawTarget(problem.value) : 0))
     />
     <p class="eq" aria-live="polite">
       <span>{{ problem.a }}</span>
-      <span>{{ problem.op }}</span>
-      <span class="blank">{{ play.input || '?' }}</span>
-      <span>=</span>
+      <span class="op">{{ problem.op }}</span>
+      <span class="blank" :class="{ filled: play.input !== '' }">{{ play.input || '?' }}</span>
+      <span class="op">=</span>
       <span>{{ problem.answer }}</span>
     </p>
     <number-keypad
@@ -57,16 +57,46 @@ const target = computed(() => (problem.value ? seesawTarget(problem.value) : 0))
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  font-size: clamp(2rem, 10vw, 3rem);
+  padding: 8px 14px;
+  border: 2.5px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f6e4c8 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #a88056;
+  font-size: clamp(1.95rem, 9.5vw, 2.75rem);
   font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.op {
+  color: #6b4c30;
 }
 
 .blank {
-  min-width: 1.4em;
-  padding: 0 8px;
-  border-bottom: 6px solid var(--line);
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.48em;
+  min-height: 1.28em;
+  padding: 2px 10px;
+  border: 2.5px solid var(--line);
+  border-radius: 15px;
+  background: linear-gradient(180deg, #e2be8b 0%, #f1d7b0 100%);
+  box-shadow:
+    inset 0 3px 5px rgba(59, 42, 26, 0.2),
+    0 1px 0 rgba(255, 253, 248, 0.85);
+  color: rgba(59, 42, 26, 0.65);
   text-align: center;
+}
+
+.blank.filled {
+  background: linear-gradient(180deg, #fffdf8 0%, #ffeac4 100%);
+  color: var(--ink);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 2px 0 #c9995a;
 }
 </style>

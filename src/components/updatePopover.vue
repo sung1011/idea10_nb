@@ -30,20 +30,23 @@ const emit = defineEmits<{
 <style scoped>
 .popover {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 10px);
   right: 0;
   z-index: 40;
   display: grid;
   gap: 8px;
-  width: min(18rem, calc(100vw - 32px));
-  max-height: min(176px, calc(100dvh - 22rem));
+  width: min(18.5rem, calc(100vw - 32px));
+  max-height: min(184px, calc(100dvh - 22rem));
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 8px;
-  border: 3px solid var(--line);
-  border-radius: 18px;
-  background: var(--paper);
-  box-shadow: 0 8px 0 rgba(59, 42, 26, 0.12);
+  padding: 10px;
+  border: 2.5px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fffdf9 0%, #f8ead3 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 5px 0 #9f7952,
+    0 14px 28px rgba(59, 42, 26, 0.22);
 }
 
 .sticky {
@@ -51,18 +54,19 @@ const emit = defineEmits<{
   top: 0;
   z-index: 1;
   padding-bottom: 4px;
-  background: var(--paper);
+  background: transparent;
 }
 
 .action {
   min-height: 44px;
   width: 100%;
-  padding: 6px 10px;
-  border: 3px solid var(--line);
+  padding: 6px 12px 8px;
+  border: 2.5px solid var(--line);
   border-radius: 14px;
   font-weight: 800;
-  background: var(--teal);
-  color: #fff;
+  background: linear-gradient(180deg, #3bb8a8 0%, #269284 100%);
+  color: #fffdf8;
+  box-shadow: var(--bevel-teal);
 }
 
 .action:disabled {

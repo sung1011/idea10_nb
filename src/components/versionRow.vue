@@ -21,27 +21,35 @@ defineProps<{
 
 <style scoped>
 .row {
-  padding: 10px 12px;
-  border: 3px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper);
+  padding: 11px 14px;
+  border: 2.5px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffdf9 0%, #f8ebd5 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #b18b62;
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
-  margin: 0 0 4px;
+  margin: 0 0 5px;
 }
 
 .ver {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(42, 157, 143, 0.16);
+  color: var(--teal-dark);
+  font-size: 0.92rem;
   font-weight: 800;
 }
 
 .date {
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 700;
 }
 
@@ -50,7 +58,7 @@ defineProps<{
   margin: 0;
   font-size: 0.95rem;
   font-weight: 650;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .bullets {

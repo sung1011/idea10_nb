@@ -47,91 +47,6 @@ function showInput() {
     :data-intro="intro || 'idle'"
     :data-lid="lidState()"
   >
-    <div class="pile" data-pile :data-count="intro === 'bounce' ? total : visible">
-      <div class="stay" data-visible :data-count="visible">
-        <bowl-bean
-          v-for="item in dots(visible)"
-          :key="`s${item}`"
-          :tone="stayTone(item)"
-          class="jumper"
-          :style="{ animationDelay: `${(item % 5) * 0.07}s` }"
-        />
-      </div>
-      <div
-        v-if="showTakeCluster() && hidden > 0"
-        class="take"
-        data-take
-        :data-count="hidden"
-        :class="{ scoop: intro === 'cover', rest: intro === '' }"
-      >
-        <bowl-bean
-          v-for="item in dots(hidden)"
-          :key="`t${item}`"
-          :tone="1"
-          class="jumper"
-          :style="{ animationDelay: `${(item % 4) * 0.08}s` }"
-        />
-      </div>
-    </div>
-    <div
-      class="bag-side"
-      :class="{ shake: motion === 'shake', enter: intro === 'cover' }"
-      data-lid
-      data-mouse
-    >
-      <svg class="mouse" viewBox="0 0 72 54" aria-hidden="true">
-        <ellipse cx="16" cy="16" rx="8" ry="10" fill="#e4d5c3" stroke="#3b2a1a" stroke-width="2.2" />
-        <ellipse cx="16" cy="17" rx="4.2" ry="5.6" fill="#f2b6b0" />
-        <ellipse cx="40" cy="16" rx="8" ry="10" fill="#e4d5c3" stroke="#3b2a1a" stroke-width="2.2" />
-        <ellipse cx="40" cy="17" rx="4.2" ry="5.6" fill="#f2b6b0" />
-        <ellipse cx="28" cy="30" rx="16" ry="14" fill="#efe4d6" stroke="#3b2a1a" stroke-width="2.4" />
-        <ellipse cx="28" cy="36" rx="7.5" ry="5.5" fill="#fff6ea" stroke="#3b2a1a" stroke-width="1.4" />
-        <ellipse cx="28" cy="34.2" rx="2.1" ry="1.5" fill="#e76f51" />
-        <circle cx="21.5" cy="28" r="2.05" fill="#3b2a1a" />
-        <circle cx="34.5" cy="28" r="2.05" fill="#3b2a1a" />
-        <circle cx="22.1" cy="27.4" r="0.65" fill="#fff" />
-        <circle cx="35.1" cy="27.4" r="0.65" fill="#fff" />
-        <path
-          d="M23 39 q5 3.4 10 0"
-          fill="none"
-          stroke="#3b2a1a"
-          stroke-width="1.6"
-          stroke-linecap="round"
-        />
-        <path
-          d="M44 38 q16 4 22 14"
-          fill="none"
-          stroke="#3b2a1a"
-          stroke-width="2.2"
-          stroke-linecap="round"
-        />
-      </svg>
-      <div class="sack" data-sack>
-        <svg class="sack-art" viewBox="0 0 72 64" aria-hidden="true">
-          <ellipse cx="36" cy="12" rx="18" ry="7" fill="#c9844a" stroke="#3b2a1a" stroke-width="2.4" />
-          <path
-            d="M16 14 L20 56 Q36 64 52 56 L56 14"
-            fill="#d9a066"
-            stroke="#3b2a1a"
-            stroke-width="2.6"
-            stroke-linejoin="round"
-          />
-          <path d="M22 24 q14 8 28 0" fill="none" stroke="#fff4e4" stroke-width="2" opacity="0.4" />
-          <path d="M27 8 q9 -8 18 0" fill="none" stroke="#3b2a1a" stroke-width="2.2" stroke-linecap="round" />
-        </svg>
-        <p
-          v-if="showInput()"
-          class="guess"
-          data-bag-input
-          aria-live="polite"
-        >
-          <span class="blank">{{ input || '?' }}</span>
-        </p>
-        <div v-if="open" class="inside" data-revealed :data-count="hidden">
-          <bowl-bean v-for="item in dots(hidden)" :key="`h${item}`" :tone="1" class="jumper" />
-        </div>
-      </div>
-    </div>
     <button
       type="button"
       class="total"
@@ -141,6 +56,138 @@ function showInput() {
     >
       {{ total }}
     </button>
+
+    <div class="tabletop">
+      <div class="pile" data-pile :data-count="intro === 'bounce' ? total : visible">
+        <div class="dish">
+          <div class="stay" data-visible :data-count="visible">
+            <bowl-bean
+              v-for="item in dots(visible)"
+              :key="`s${item}`"
+              :tone="stayTone(item)"
+              class="jumper"
+              :style="{ animationDelay: `${(item % 5) * 0.07}s` }"
+            />
+          </div>
+          <div
+            v-if="showTakeCluster() && hidden > 0"
+            class="take"
+            data-take
+            :data-count="hidden"
+            :class="{ scoop: intro === 'cover', rest: intro === '' }"
+          >
+            <bowl-bean
+              v-for="item in dots(hidden)"
+              :key="`t${item}`"
+              :tone="1"
+              class="jumper"
+              :style="{ animationDelay: `${(item % 4) * 0.08}s` }"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="bag-side"
+        :class="{ shake: motion === 'shake', enter: intro === 'cover' }"
+        data-lid
+        data-mouse
+      >
+        <div class="duo">
+          <svg class="mouse" viewBox="0 0 68 78" aria-hidden="true">
+            <path
+              d="M49 65 C61 65 64 53 58 47"
+              fill="none"
+              stroke="#e5989b"
+              stroke-width="4"
+              stroke-linecap="round"
+            />
+            <path
+              d="M49 65 C61 65 64 53 58 47"
+              fill="none"
+              stroke="#3b2a1a"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              opacity="0.65"
+            />
+            <circle cx="15" cy="18" r="10.5" fill="#f3e6d3" stroke="#3b2a1a" stroke-width="2.3" />
+            <circle cx="15" cy="18.5" r="6" fill="#f4b0ad" />
+            <circle cx="45" cy="18" r="10.5" fill="#f3e6d3" stroke="#3b2a1a" stroke-width="2.3" />
+            <circle cx="45" cy="18.5" r="6" fill="#f4b0ad" />
+            <ellipse cx="30" cy="52" rx="17.5" ry="20" fill="#f6ecdc" stroke="#3b2a1a" stroke-width="2.4" />
+            <ellipse cx="30" cy="55" rx="11.5" ry="13" fill="#fffaf2" />
+            <ellipse cx="30" cy="31" rx="17" ry="14.5" fill="#f6ecdc" stroke="#3b2a1a" stroke-width="2.4" />
+            <circle cx="19" cy="34" r="2.8" fill="#f2948d" opacity="0.55" />
+            <circle cx="41" cy="34" r="2.8" fill="#f2948d" opacity="0.55" />
+            <circle cx="23.5" cy="29.5" r="2.3" fill="#3b2a1a" />
+            <circle cx="36.5" cy="29.5" r="2.3" fill="#3b2a1a" />
+            <circle cx="24.2" cy="28.8" r="0.75" fill="#fff" />
+            <circle cx="37.2" cy="28.8" r="0.75" fill="#fff" />
+            <ellipse cx="30" cy="32.5" rx="2.1" ry="1.5" fill="#e76f51" />
+            <path d="M26.5 35.5 q3.5 2.6 7 0" fill="none" stroke="#3b2a1a" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M11 31 h6 M11 35 l6 -1 M43 31 h6 M43 34 l6 1" stroke="#3b2a1a" stroke-width="1.4" stroke-linecap="round" opacity="0.7" />
+            <ellipse cx="21" cy="49" rx="4.2" ry="3" transform="rotate(20 21 49)" fill="#f3e6d3" stroke="#3b2a1a" stroke-width="1.8" />
+            <ellipse cx="39" cy="49" rx="4.2" ry="3" transform="rotate(-20 39 49)" fill="#f3e6d3" stroke="#3b2a1a" stroke-width="1.8" />
+            <ellipse cx="22" cy="71" rx="5.5" ry="3" fill="#f4b0ad" stroke="#3b2a1a" stroke-width="1.8" />
+            <ellipse cx="38" cy="71" rx="5.5" ry="3" fill="#f4b0ad" stroke="#3b2a1a" stroke-width="1.8" />
+          </svg>
+
+          <div class="sack" data-sack>
+            <svg class="sack-art" viewBox="0 0 92 96" aria-hidden="true">
+              <path
+                d="M27 22 C22 12 29 5 36 10 C41 4 51 4 56 10 C63 5 70 12 65 22 Z"
+                fill="#c9935b"
+                stroke="#3b2a1a"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M28 24 C12 40 10 74 18 84 C26 92 66 92 74 84 C82 74 80 40 64 24 Z"
+                fill="#d8a46c"
+                stroke="#3b2a1a"
+                stroke-width="2.6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M64 32 C74 46 73 72 65 82"
+                fill="none"
+                stroke="#b57d45"
+                stroke-width="4"
+                stroke-linecap="round"
+                opacity="0.45"
+              />
+              <rect x="27" y="21" width="38" height="7" rx="3.5" fill="#a86d36" stroke="#3b2a1a" stroke-width="2.2" />
+              <circle cx="54" cy="25" r="4" fill="#bd7e43" stroke="#3b2a1a" stroke-width="2" />
+              <path d="M55 28 l5 11 M52 28 l-2 12" stroke="#3b2a1a" stroke-width="2.2" stroke-linecap="round" />
+              <rect
+                v-if="!open"
+                x="26"
+                y="40"
+                width="40"
+                height="38"
+                rx="9"
+                fill="#fff6e6"
+                stroke="#7d5632"
+                stroke-width="2"
+                stroke-dasharray="4 3"
+              />
+            </svg>
+            <p
+              v-if="showInput()"
+              class="guess"
+              data-bag-input
+              aria-live="polite"
+            >
+              <span class="blank">{{ input || '?' }}</span>
+            </p>
+            <div v-if="open" class="inside" data-revealed :data-count="hidden">
+              <bowl-bean v-for="item in dots(hidden)" :key="`h${item}`" :tone="1" class="jumper" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div
       v-if="motion === 'cheer' || motion === 'shake'"
       class="feedback"
@@ -148,7 +195,7 @@ function showInput() {
       aria-hidden="true"
     >
       <svg v-if="motion === 'cheer'" class="mark" viewBox="0 0 80 80">
-        <circle cx="40" cy="40" r="34" fill="#2f9e44" stroke="#1e5c2a" stroke-width="4" />
+        <circle cx="40" cy="40" r="34" fill="#37b24d" stroke="#1e5c2a" stroke-width="4" />
         <path
           d="M24 42 L36 54 L58 26"
           fill="none"
@@ -159,7 +206,7 @@ function showInput() {
         />
       </svg>
       <svg v-else class="mark" viewBox="0 0 80 80">
-        <circle cx="40" cy="40" r="34" fill="#e67700" stroke="#9c4a00" stroke-width="4" />
+        <circle cx="40" cy="40" r="34" fill="#f08c00" stroke="#9c4a00" stroke-width="4" />
         <path d="M52 26 A18 18 0 1 0 54 50" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" />
         <path d="M48 14 L62 30 L44 30 Z" fill="#fff" />
       </svg>
@@ -183,31 +230,95 @@ function showInput() {
 .stage {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-  align-items: end;
-  min-height: 196px;
-  padding-bottom: 8px;
+  padding-top: 24px;
 }
 
-.pile,
-.bag-side {
-  position: relative;
-  min-height: 132px;
-  min-width: 0;
-  border: 3px solid var(--line);
-  border-radius: 18px;
-  background: var(--paper);
+.total {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  min-width: 82px;
+  min-height: 62px;
+  padding: 2px 18px 5px;
+  border: 2.8px solid var(--line);
+  border-radius: 999px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(166, 114, 62, 0.1) 0px,
+      rgba(166, 114, 62, 0.1) 2px,
+      transparent 2px,
+      transparent 10px
+    ),
+    linear-gradient(180deg, #f8dfb9 0%, #dfc499 45%, #d6af7a 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 253, 248, 0.85),
+    0 4px 0 #7f542b,
+    0 6px 12px rgba(59, 42, 26, 0.2);
+  font-size: clamp(2.15rem, 10.5vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.total:active {
+  transform: translate(-50%, 2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 253, 248, 0.85),
+    0 2px 0 #7f542b;
+}
+
+.tabletop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 8px;
+  align-items: center;
+  min-height: 174px;
+  padding: 42px 10px 14px;
+  border: 2.8px solid var(--line);
+  border-radius: 26px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(148, 96, 46, 0.09) 0px,
+      rgba(148, 96, 46, 0.09) 2px,
+      transparent 2px,
+      transparent 18px
+    ),
+    linear-gradient(180deg, #e5be8d 0%, #d4a66e 72%, #c29158 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 248, 235, 0.65),
+    inset 0 -5px 0 rgba(112, 70, 30, 0.28),
+    0 5px 0 #7c5128,
+    0 10px 18px rgba(59, 42, 26, 0.14);
 }
 
 .pile {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+}
+
+.dish {
+  width: 100%;
+  min-height: 108px;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-content: center;
   align-items: center;
   gap: 4px;
-  padding: 10px 6px 8px;
+  padding: 10px 8px;
+  border: 2.8px solid var(--line);
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 50% 42%, #f9e6c7 0%, #e4be8b 72%, #c7965d 100%);
+  box-shadow:
+    inset 0 5px 8px rgba(92, 56, 22, 0.28),
+    0 4px 0 #8b5c30,
+    0 6px 10px rgba(59, 42, 26, 0.16);
 }
 
 .stay,
@@ -218,7 +329,7 @@ function showInput() {
   justify-content: center;
   align-content: center;
   gap: 3px;
-  max-width: 128px;
+  max-width: 132px;
   min-height: 28px;
 }
 
@@ -226,7 +337,7 @@ function showInput() {
   position: relative;
   padding: 4px;
   border-radius: 16px;
-  background: rgba(232, 180, 76, 0.28);
+  background: rgba(255, 243, 209, 0.45);
 }
 
 .take.scoop {
@@ -234,18 +345,24 @@ function showInput() {
 }
 
 .bag-side {
+  position: relative;
+  min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  padding: 6px 6px 8px;
+  align-items: flex-end;
+  justify-content: center;
   z-index: 1;
+}
+
+.duo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
 }
 
 .stage[data-intro='bounce'] .bag-side {
   opacity: 0;
-  transform: translate(28%, -72%);
+  transform: translate(28%, -56%);
 }
 
 .stage[data-intro='cover'] .bag-side {
@@ -254,27 +371,32 @@ function showInput() {
 
 .mouse {
   display: block;
-  width: 72px;
-  height: 42px;
+  width: 74px;
+  height: 85px;
+  margin-right: -12px;
+  z-index: 2;
   flex-shrink: 0;
+  filter: drop-shadow(0 3px 3px rgba(59, 42, 26, 0.2));
 }
 
 .sack {
   position: relative;
-  width: 84px;
+  width: 102px;
+  height: 106px;
   flex-shrink: 0;
+  filter: drop-shadow(0 4px 4px rgba(59, 42, 26, 0.2));
 }
 
 .sack-art {
   display: block;
-  width: 84px;
-  height: 74px;
+  width: 102px;
+  height: 106px;
 }
 
 .guess {
   position: absolute;
   left: 50%;
-  top: 56%;
+  top: 61%;
   margin: 0;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -283,7 +405,7 @@ function showInput() {
 .blank {
   display: block;
   min-width: 1.15em;
-  font-size: clamp(1.7rem, 8vw, 2.15rem);
+  font-size: clamp(1.75rem, 8vw, 2.15rem);
   font-weight: 800;
   line-height: 1;
   color: #3b2a1a;
@@ -292,21 +414,10 @@ function showInput() {
 
 .inside {
   position: absolute;
-  inset: 22px 8px 8px;
-}
-
-.total {
-  grid-column: 1 / -1;
-  justify-self: center;
-  min-width: 72px;
-  min-height: 72px;
-  padding: 4px 12px;
-  border: 3px solid var(--line);
-  border-radius: 18px;
-  background: var(--paper);
-  font-size: clamp(2.6rem, 14vw, 3.6rem);
-  font-weight: 800;
-  line-height: 1;
+  inset: 30px 10px 10px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(255, 250, 238, 0.88);
 }
 
 .bag-side.shake {
@@ -323,8 +434,8 @@ function showInput() {
 
 .feedback {
   position: absolute;
-  left: 75%;
-  top: 38%;
+  left: 74%;
+  top: 48%;
   z-index: 4;
   width: 84px;
   height: 84px;
@@ -337,6 +448,7 @@ function showInput() {
   width: 84px;
   height: 84px;
   animation: pop 0.35s ease;
+  filter: drop-shadow(0 5px 10px rgba(59, 42, 26, 0.25));
 }
 
 .spark {
@@ -393,7 +505,7 @@ function showInput() {
 @keyframes land {
   0% {
     opacity: 0;
-    transform: translate(28%, -72%);
+    transform: translate(28%, -56%);
   }
   100% {
     opacity: 1;

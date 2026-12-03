@@ -219,14 +219,15 @@ function commitRange() {
 <style scoped>
 .settings {
   display: grid;
-  gap: 10px;
+  gap: 11px;
+  padding-bottom: 12px;
 }
 
 .head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .label,
@@ -239,8 +240,10 @@ function commitRange() {
 }
 
 .label {
-  margin-top: 8px;
+  margin: 12px 0 6px;
+  font-size: 0.98rem;
   font-weight: 800;
+  color: #5b3f26;
 }
 
 .tabs {
@@ -257,17 +260,33 @@ function commitRange() {
 .tab,
 .install {
   min-height: 48px;
-  padding: 8px 14px;
-  border: 3px solid var(--line);
+  padding: 8px 14px 10px;
+  border: 2.5px solid var(--line);
   border-radius: 16px;
-  background: var(--paper);
+  background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #9f7952;
   font-weight: 800;
+}
+
+.back:active,
+.chip:active,
+.danger:active,
+.ghost:active,
+.tab:active,
+.install:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 1px 0 #9f7952;
 }
 
 .tab.on,
 .chip.on {
-  background: var(--teal);
-  color: #fff;
+  background: linear-gradient(180deg, #3bb8a8 0%, #269284 100%);
+  color: #fffdf8;
+  box-shadow: var(--bevel-teal);
 }
 
 .modes {
@@ -282,10 +301,13 @@ function commitRange() {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 10px 12px;
-  border: 3px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper);
+  padding: 10px 14px;
+  border: 2.5px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffdf9 0%, #f8ebd5 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #b18b62;
   font-weight: 800;
 }
 
@@ -294,9 +316,10 @@ function commitRange() {
   min-width: 0;
   min-height: 44px;
   padding: 6px 8px;
-  border: 3px solid var(--line);
+  border: 2.5px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: #fffdf8;
+  box-shadow: inset 0 2px 4px rgba(59, 42, 26, 0.14);
   font: inherit;
   font-weight: 800;
   text-align: center;
@@ -304,10 +327,13 @@ function commitRange() {
 
 .locked,
 .stats {
-  padding: 12px;
-  border: 3px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper);
+  padding: 12px 14px;
+  border: 2.5px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fffdf9 0%, #f8ebd5 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 3px 0 #b18b62;
   font-weight: 700;
 }
 
@@ -317,34 +343,65 @@ function commitRange() {
   list-style: none;
 }
 
+.stats li {
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgba(59, 42, 26, 0.16);
+}
+
+.stats li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
 .warn,
 .confirm p {
-  color: var(--coral);
+  color: var(--coral-dark);
   font-weight: 700;
 }
 
+.confirm {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 2.5px solid var(--line);
+  border-radius: 18px;
+  background: #fff3eb;
+  box-shadow: 0 3px 0 #b87e65;
+}
+
 .hint {
+  margin-top: 6px;
   color: var(--muted);
+  font-size: 0.92rem;
   font-weight: 650;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .danger {
-  background: var(--coral);
-  color: #fff;
+  margin-top: 10px;
+  width: 100%;
+  background: linear-gradient(180deg, #f07e62 0%, #d95a3c 100%);
+  color: #fffdf8;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 4px 0 #963922;
+}
+
+.confirm .danger {
+  margin-top: 0;
 }
 
 .install {
   width: 100%;
-  background: var(--teal);
-  color: #fff;
+  background: linear-gradient(180deg, #3bb8a8 0%, #269284 100%);
+  color: #fffdf8;
+  box-shadow: var(--bevel-teal);
 }
 
 .row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .update-pane,
@@ -354,9 +411,9 @@ function commitRange() {
 }
 
 .update-box {
-  padding: 8px;
-  border: 3px solid var(--line);
-  border-radius: 18px;
-  background: var(--paper);
+  padding: 10px;
+  border: 2.5px solid var(--line);
+  border-radius: 20px;
+  background: rgba(255, 253, 248, 0.65);
 }
 </style>

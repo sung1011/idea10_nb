@@ -39,40 +39,73 @@ const canJump = computed(
 <style scoped>
 .frog {
   display: grid;
-  gap: 10px;
+  gap: 11px;
 }
 
 .card {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 72px;
+  justify-self: center;
+  min-width: 168px;
+  min-height: 78px;
   margin: 0;
-  padding: 8px 12px;
-  border: 3px solid var(--line);
+  padding: 10px 28px 12px;
+  border: 2.8px solid var(--line);
   border-radius: 22px;
-  background: var(--paper);
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(166, 110, 56, 0.1) 0px,
+      rgba(166, 110, 56, 0.1) 2px,
+      transparent 2px,
+      transparent 14px
+    ),
+    linear-gradient(180deg, #f3d2a4 0%, #dfa96c 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 252, 242, 0.8),
+    inset 0 -3px 0 rgba(145, 91, 38, 0.3),
+    0 4px 0 #8a5b2e,
+    0 7px 14px rgba(59, 42, 26, 0.12);
 }
 
 .step {
-  font-size: 2.4rem;
+  font-size: 2.65rem;
   font-weight: 800;
   line-height: 1;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 250, 240, 0.65);
+  font-variant-numeric: tabular-nums;
 }
 
 .jump {
-  min-height: 72px;
-  border: 3px solid var(--line);
+  min-height: 70px;
+  padding: 8px 20px 10px;
+  border: 2.8px solid var(--line);
   border-radius: 22px;
-  background: var(--teal);
-  color: #fff;
-  font-size: 2rem;
+  background: linear-gradient(180deg, #3bb8a8 0%, #269284 100%);
+  color: #fffdf8;
+  font-size: 1.95rem;
   font-weight: 800;
-  box-shadow: 0 4px 0 var(--teal-dark);
+  letter-spacing: 0.05em;
+  text-shadow: 0 2px 0 rgba(20, 82, 74, 0.45);
+  box-shadow: var(--bevel-teal);
+}
+
+.jump:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 1px 0 #185e55;
 }
 
 .jump:disabled {
-  opacity: 0.45;
-  box-shadow: 0 4px 0 var(--line);
+  background: linear-gradient(180deg, #a2d4cd 0%, #89bfb7 100%);
+  color: rgba(255, 253, 248, 0.88);
+  border-color: rgba(59, 42, 26, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 3px 0 rgba(59, 42, 26, 0.28);
 }
 </style>

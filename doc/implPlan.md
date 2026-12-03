@@ -14,12 +14,12 @@
 - `src/logic/frogProblem.ts` / `frogMove.ts`：新局用 `makeFrogRound`，10 以内且 a、b、落点都不为 0，题目不重复。混合模式 10 题全程 `下一题.a = 上一题.answer`，到 10 只减、到 1 只加，能避开时不立刻用同样步数折返。只加/只减能接上就接上，落到 10 或 1（或该点已没有未用过的步）才换起点。进行中的旧局不重抽。荷叶 1–5 上排、10–6 下排折返。选中只记 `picked`，青蛙仍停在起点；确认后按数字一格一格跳。正确 `cheer` 1000ms 后下一题，错误溅水后回到起点并清空选择。磁盘快照把跳跃收成 idle：答对已到下一题，答错仍是本题。`prefers-reduced-motion` 不逐格跳，直接落到结果再进下一题或回起点
 - `src/logic/seesawProblem.ts` / `seesawMove.ts`：复用 `makeNoZeroRound` 出新题，□=`b`；左盘开题=`a`（存档字段仍叫 `play.right`，idle 原点必须是 a），右盘固定=`answer`；确认后左盘整批 `a±□`；倾角 `(right-left)*7` 夹在 ±28°；正确 `level` 420ms 回平后 `cheer` 1000ms 再下一题，错误停实际倾角 `hold` 800ms 再还原；磁盘快照把 `level`/`cheer` 收成下一题 idle，`hold` 收成原题 idle。旧档 0 变化题仍可继续
 - `src/logic/bowlProblem.ts` / `bowlMove.ts`：复用 `makeNoZeroRound` 出新题，□=`b`；加法明盘=`a`、总数=`answer`，减法明盘=`answer`、总数=`a`，袋里永远是 b。内存开场 `bounce` 1000ms 后 `cover` 700ms 整团装进袋子，结束后才可确认；`intro` 不落盘。选数不揭袋不预演；正确揭袋两边跳 1000ms 后下一题，错误不揭袋晃 800ms 后清空输入；点大数字只朗读总数；旧 v4 无 intro 字段读成已装好 idle。存档字段仍是 `bowl` / `bowlComplete`。旧档 0 变化题仍可继续
-- `src/components/bowlStage.vue` / `bowlView.vue`：老鼠+小袋子 SVG；idle 后「？」或数字叠在袋子正面，揭袋时收起；键盘仍在底部；开场/装走期间不显示输入
+- `src/components/bowlStage.vue` / `bowlView.vue`：实木桌面舞台，总数圆木牌居中置于舞台顶部，左侧圆木浅碟装明面豆子，右侧全身小老鼠+束口麻布袋 SVG；idle 后「？」或数字叠在袋子正面补丁处，揭袋时收起；键盘仍在底部；开场/装走期间不显示输入
 - `src/logic/busRoute.ts` / `busMove.ts`：可解 10 题、当站撤回、发车少/多、四类错误方向；正确发车 `leave` 420ms 驶离后换题，再 `enter` 420ms 驶入；第 10 题只驶出；`prefers-reduced-motion` 用 360ms 车灯闪而不位移
-- 坐车、跷跷板、盖碗进度与算术共用 `progressLabel.vue`，文案「第 x / 10 题」；不再用地标路线条
+- 五种玩法进度共用 `progressLabel.vue`：保留 `data-progress` 文案「第 x / 10 题」并配 10 颗立体进度圆珠；不再用地标路线条
 - 390 窄屏车头在车顶右侧（挡风玻璃），车灯在保险杠，轮子压在车身下沿，不占第五列座位、不靠裁切藏车头
-- `src/views/` 算术、完成、设置、坐车、跷跷板、小老鼠/盖碗、青蛙跳荷叶（儿童主流程少字，靠盘面数量和倾角）；设置内页签「题目」「更新」；题目页「算式范围」数字框 +「以内」，说明只作用于普通算式
-- `src/components/` 键盘、积木、进度、贴纸卡、车票、动物脸、巴士、数量帮助、更新框、跷跷板梁与苹果、小老鼠袋子与笑脸豆子舞台、玩法下拉；完成页共用 `stickerCard` 显示 25 款 SVG（旧算术完成页可仍显示当时的 emoji）；答对/答错反馈是 CSS/SVG 对勾、星光、重试箭头与轻晃，无新位图，`pointer-events: none`
+- `src/views/` 算术、完成、设置、坐车、跷跷板、小老鼠/盖碗、青蛙跳荷叶（统一木玩绘本风，儿童主流程少字，靠盘面数量、木篮倾角与荷叶光环传达）；设置内页签「题目」「更新」；题目页「算式范围」数字框 +「以内」，说明只作用于普通算式
+- `src/components/` 立体键帽数字键盘、等轴立体木块托盘、圆珠进度条、暖金软垫贴纸卡、绘本动物头像、圆润巴士、数量帮助、更新框、木纹跷跷板梁与果篮红苹果、小老鼠麻布袋与笑脸豆子舞台、V 口叶脉荷叶池塘、胶囊玩法下拉；完成页共用 `stickerCard` 显示 25 款 SVG（旧算术完成页可仍显示当时的 emoji）；答对/答错反馈是 CSS/SVG 对勾、星光、重试箭头与轻晃，无新位图，`pointer-events: none`
 - 动物 / 巴士 / 路线 / 车票 / 跷跷板用 Vue+SVG/CSS，与游戏页同一组件；完成页再玩为文字或图形按钮，奖励图为独立 SVG 贴纸，无贴纸 PNG
 - `src/composables/useInstallPrompt.ts` 缓存 `beforeinstallprompt`，不注册 Service Worker
 - `public/manifest.webmanifest` 与 `public/icons/`：添加到主屏幕 / standalone；图标 `purpose` 仅为 `any`

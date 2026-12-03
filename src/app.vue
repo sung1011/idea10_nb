@@ -80,7 +80,17 @@ onUnmounted(() => {
           aria-label="设置"
           @click="session.openSettings()"
         >
-          设置
+          <svg class="gear-icon" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="6.2" fill="#f4a261" stroke="#3b2a1a" stroke-width="1.8" />
+            <circle cx="10" cy="10" r="2.5" fill="#fffdf8" stroke="#3b2a1a" stroke-width="1.6" />
+            <path
+              d="M10 1.6v2.1M10 16.3v2.1M1.6 10h2.1M16.3 10h2.1M4.1 4.1l1.5 1.5M14.4 14.4l1.5 1.5M15.9 4.1l-1.5 1.5M5.6 14.4l-1.5 1.5"
+              stroke="#3b2a1a"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span>设置</span>
         </button>
         <update-popover
           v-if="showUpdate"
@@ -220,7 +230,7 @@ onUnmounted(() => {
   width: min(28rem, 100%);
   min-height: 100dvh;
   margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
     max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
@@ -229,11 +239,19 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .brand {
   margin: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 6px 18px;
+  border: 2.5px solid var(--line);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff9ef 0%, #f2dec0 100%);
+  box-shadow: inset 0 2px 0 #ffffff, 0 3px 0 #b18a61;
   font-size: 1.15rem;
   font-weight: 800;
 }
@@ -246,12 +264,34 @@ onUnmounted(() => {
 }
 
 .gear {
-  min-height: 56px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 52px;
   min-width: 56px;
-  padding: 6px 10px;
-  border: 3px solid var(--line);
-  border-radius: 14px;
-  background: var(--paper);
+  padding: 6px 16px 8px 13px;
+  border: 2.5px solid var(--line);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    inset 0 -2px 0 #e5caa3,
+    0 4px 0 #9f7952,
+    0 6px 12px rgba(59, 42, 26, 0.1);
+  font-size: 1.02rem;
   font-weight: 800;
+}
+
+.gear:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 2px 0 #9f7952;
+}
+
+.gear-icon {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
 }
 </style>
