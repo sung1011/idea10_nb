@@ -17,6 +17,7 @@ const props = defineProps<{
   motion: BusMotion
   target: number
   cue: ErrorCue
+  inviteAlight?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -78,7 +79,7 @@ function motionMs() {
           :key="index"
           type="button"
           class="seat"
-          :class="[kinds[index], cue]"
+          :class="[kinds[index], cue, { invite: inviteAlight && kinds[index] === 'offable' }]"
           :data-seat="index"
           :data-animal="seat?.id ?? ''"
           :data-kind="kinds[index]"
@@ -249,6 +250,18 @@ function motionMs() {
 .seat.offable {
   border-width: 3px;
   border-color: var(--ink);
+}
+
+.seat.invite {
+  border-color: #d97925;
+  background: linear-gradient(180deg, #fffefb 0%, #ffebbf 100%);
+  box-shadow:
+    0 0 0 2.5px rgba(244, 162, 97, 0.55),
+    0 2.5px 0 #15534b;
+}
+
+.seat.invite :deep(.face) {
+  animation: nudge 1.15s ease-in-out infinite;
 }
 
 .seat.empty {
