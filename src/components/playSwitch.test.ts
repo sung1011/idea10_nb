@@ -24,13 +24,13 @@ describe('玩法下拉', () => {
     const select = el.querySelector('[data-play-switch]') as HTMLSelectElement
     expect(select.tagName).toBe('SELECT')
     expect(select.getAttribute('aria-label')).toBe('玩法')
-    expect([...select.options].map((item) => item.value)).toEqual(['practice', 'bus', 'seesaw', 'bowl', 'frog'])
+    expect([...select.options].map((item) => item.value)).toEqual(['practice', 'seesaw', 'bowl', 'frog', 'bus'])
     expect([...select.options].map((item) => item.textContent?.trim())).toEqual([
       '➕ 算式',
-      '🚌 坐车',
       '⚖️ 跷跷板',
       '🐭 小老鼠',
       '🐸 青蛙',
+      '🚌 坐车',
     ])
     expect(select.value).toBe('practice')
     expect(select.options[select.selectedIndex]?.textContent?.trim()).toBe('➕ 算式')

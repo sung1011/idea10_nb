@@ -261,13 +261,13 @@ describe('界面响应', () => {
     await nextTick()
     const home = playSwitch(el)
     expect(home.value).toBe('practice')
-    expect([...home.options].map((item) => item.value)).toEqual(['practice', 'bus', 'seesaw', 'bowl', 'frog'])
+    expect([...home.options].map((item) => item.value)).toEqual(['practice', 'seesaw', 'bowl', 'frog', 'bus'])
     expect([...home.options].map((item) => item.textContent?.trim())).toEqual([
       '➕ 算式',
-      '🚌 坐车',
       '⚖️ 跷跷板',
       '🐭 小老鼠',
       '🐸 青蛙',
+      '🚌 坐车',
     ])
     expect(home.options[home.selectedIndex]?.textContent?.trim()).toBe('➕ 算式')
     expect(el.querySelector('[data-go-bus]')).toBeFalsy()
