@@ -32,6 +32,12 @@ export type SaveData = {
   frogRoundsCompleted: number
   frogFirstTryCorrect: number
   frogHintCount: number
+  trainRoundsCompleted?: number
+  trainFirstTryCorrect?: number
+  trainHintCount?: number
+  crocRoundsCompleted?: number
+  crocFirstTryCorrect?: number
+  crocHintCount?: number
   stickerBag: StickerId[]
   stickerBagNext: number
   unlockedStickers?: StickerId[]
@@ -126,6 +132,12 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
   const frogRoundsCompleted = rec.frogRoundsCompleted == null ? 0 : nonNegInt(rec.frogRoundsCompleted)
   const frogFirstTryCorrect = rec.frogFirstTryCorrect == null ? 0 : nonNegInt(rec.frogFirstTryCorrect)
   const frogHintCount = rec.frogHintCount == null ? 0 : nonNegInt(rec.frogHintCount)
+  const trainRoundsCompleted = rec.trainRoundsCompleted == null ? 0 : nonNegInt(rec.trainRoundsCompleted)
+  const trainFirstTryCorrect = rec.trainFirstTryCorrect == null ? 0 : nonNegInt(rec.trainFirstTryCorrect)
+  const trainHintCount = rec.trainHintCount == null ? 0 : nonNegInt(rec.trainHintCount)
+  const crocRoundsCompleted = rec.crocRoundsCompleted == null ? 0 : nonNegInt(rec.crocRoundsCompleted)
+  const crocFirstTryCorrect = rec.crocFirstTryCorrect == null ? 0 : nonNegInt(rec.crocFirstTryCorrect)
+  const crocHintCount = rec.crocHintCount == null ? 0 : nonNegInt(rec.crocHintCount)
   const bag = parseStickerBag(rec.stickerBag, rec.stickerBagNext)
   const unlockedStickers = parseUnlockedStickers(rec.unlockedStickers)
   const missedKeys = parseMissedKeys(rec.missedKeys)
@@ -142,7 +154,13 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     bowlHintCount == null ||
     frogRoundsCompleted == null ||
     frogFirstTryCorrect == null ||
-    frogHintCount == null
+    frogHintCount == null ||
+    trainRoundsCompleted == null ||
+    trainFirstTryCorrect == null ||
+    trainHintCount == null ||
+    crocRoundsCompleted == null ||
+    crocFirstTryCorrect == null ||
+    crocHintCount == null
   ) {
     return null
   }
@@ -166,6 +184,12 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     frogRoundsCompleted,
     frogFirstTryCorrect,
     frogHintCount,
+    ...(trainRoundsCompleted > 0 ? { trainRoundsCompleted } : {}),
+    ...(trainFirstTryCorrect > 0 ? { trainFirstTryCorrect } : {}),
+    ...(trainHintCount > 0 ? { trainHintCount } : {}),
+    ...(crocRoundsCompleted > 0 ? { crocRoundsCompleted } : {}),
+    ...(crocFirstTryCorrect > 0 ? { crocFirstTryCorrect } : {}),
+    ...(crocHintCount > 0 ? { crocHintCount } : {}),
     stickerBag: bag.order,
     stickerBagNext: bag.next,
     ...(unlockedStickers.length > 0 ? { unlockedStickers } : {}),

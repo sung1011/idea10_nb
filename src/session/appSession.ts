@@ -35,6 +35,17 @@ import {
   type BowlPlay,
 } from '../logic/bowlMove'
 import { bowlTotal } from '../logic/bowlProblem'
+import {
+  arriveCrocNext,
+  chooseCrocSign,
+  createCrocPlay,
+  CROC_CHOMP_MS,
+  CROC_SHAKE_MS,
+  restoreCroc,
+  toggleCrocHint,
+  type CrocPlay,
+} from '../logic/crocMove'
+import { makeCrocRound, type CrocSign } from '../logic/crocProblem'
 import { makeFrogRound } from '../logic/frogProblem'
 import {
   advanceHop,
@@ -91,6 +102,20 @@ import {
 } from '../logic/stickerPool'
 import { speakChinese, wrapBrowserSynth, zhCount, type SpeakSynth } from '../logic/speakTask'
 import {
+  arriveTrainNext,
+  confirmTrain,
+  createTrainPlay,
+  currentTrainProblem,
+  restoreTrain,
+  tapTrainCar,
+  tapTrainHelp,
+  tapTrainUndo,
+  TRAIN_DEPART_MS,
+  TRAIN_HOLD_MS,
+  type TrainPlay,
+} from '../logic/trainMove'
+import { makeTrainRound } from '../logic/trainProblem'
+import {
   browserStorage,
   DEFAULT_SAVE,
   loadSave,
@@ -130,6 +155,10 @@ export {
   FROG_HOP_MS,
   FROG_RETURN_MS,
   FROG_SPLASH_MS,
+  TRAIN_DEPART_MS,
+  TRAIN_HOLD_MS,
+  CROC_CHOMP_MS,
+  CROC_SHAKE_MS,
 }
 
 export function createAppSession(
@@ -158,6 +187,8 @@ export function createAppSession(
   let seesawTimer = 0
   let bowlTimer = 0
   let frogTimer = 0
+  let trainTimer = 0
+  let crocTimer = 0
   let hydrated = false
   const synthOf = () =>
     options.synth !== undefined
@@ -191,11 +222,15 @@ export function createAppSession(
     seesawSticker: '',
     bowlSticker: '',
     frogSticker: '',
+    trainSticker: '',
+    crocSticker: '',
     stickerBag: parseStickerBag(loaded.data.stickerBag, loaded.data.stickerBagNext),
     bus: null,
     seesaw: null,
     bowl: null,
     frog: null,
+    train: null,
+    croc: null,
   })
 
   const sound =
@@ -226,6 +261,20 @@ export function createAppSession(
     if (frogTimer) {
       cancelDelay(frogTimer)
       frogTimer = 0
+    }
+  }
+
+  function clearTrainTimer() {
+    if (trainTimer) {
+      cancelDelay(trainTimer)
+      trainTimer = 0
+    }
+  }
+
+  function clearCrocTimer() {
+    if (crocTimer) {
+      cancelDelay(crocTimer)
+      crocTimer = 0
     }
   }
 
@@ -313,6 +362,8 @@ export function createAppSession(
         state.seesawSticker || undefined,
         state.bowlSticker || undefined,
         state.frogSticker || undefined,
+        state.trainSticker || undefined,
+        state.crocSticker || undefined,
       ],
     })
   }
@@ -552,16 +603,104 @@ export function createAppSession(
     persistAll()
   }
 
+  function finishTrain() {
+    const play = state.train
+    if (!play || !play.settled || play.accounted) return
+    play.accounted = true
+    const { id, unlocked } = awardSticker()
+    state.trainSticker = id
+    state.view = 'trainComplete'
+    persistAll({
+      ...state.stats,
+      trainRoundsCompleted: (state.stats.trainRoundsCompleted ?? 0) + 1,
+      trainFirstTryCorrect: (state.stats.trainFirstTryCorrect ?? 0) + play.firstTryThisRound,
+      trainHintCount: (state.stats.trainHintCount ?? 0) + play.hintThisRound,
+      unlockedStickers: unlocked,
+    })
+  }
+
+  function flushTrainMove() {
+    const play = state.train
+    if (!play?.moving) {
+      clearTrainTimer()
+      return
+    }
+    clearTrainTimer()
+    if (play.outcome === 'correct' || play.motion === 'depart') {
+      const next = arriveTrainNext(play)
+      if (next === 'done') finishTrain()
+      else persistAll()
+      return
+    }
+    restoreTrain(play)
+    persistAll()
+  }
+
+  function startTrain() {
+    clearTrainTimer()
+    state.train = createTrainPlay(makeTrainRound(rng))
+    state.trainSticker = ''
+    cancelSpeech()
+    state.view = 'train'
+    persistAll()
+  }
+
+  function finishCroc() {
+    const play = state.croc
+    if (!play || !play.settled || play.accounted) return
+    play.accounted = true
+    const { id, unlocked } = awardSticker()
+    state.crocSticker = id
+    state.view = 'crocComplete'
+    persistAll({
+      ...state.stats,
+      crocRoundsCompleted: (state.stats.crocRoundsCompleted ?? 0) + 1,
+      crocFirstTryCorrect: (state.stats.crocFirstTryCorrect ?? 0) + play.firstTryThisRound,
+      crocHintCount: (state.stats.crocHintCount ?? 0) + play.hintThisRound,
+      unlockedStickers: unlocked,
+    })
+  }
+
+  function flushCrocMove() {
+    const play = state.croc
+    if (!play?.moving) {
+      clearCrocTimer()
+      return
+    }
+    clearCrocTimer()
+    if (play.outcome === 'correct' || play.motion === 'chomp') {
+      const next = arriveCrocNext(play)
+      if (next === 'done') finishCroc()
+      else persistAll()
+      return
+    }
+    restoreCroc(play)
+    persistAll()
+  }
+
+  function startCroc() {
+    clearCrocTimer()
+    state.croc = createCrocPlay(makeCrocRound(state.mode, rng))
+    state.crocSticker = ''
+    cancelSpeech()
+    state.view = 'croc'
+    persistAll()
+  }
+
   if (loaded.data.play) {
     applyPractice(loaded.data.play.practice)
     state.bus = loaded.data.play.bus
     state.seesaw = loaded.data.play.seesaw
     state.bowl = loaded.data.play.bowl
     state.frog = loaded.data.play.frog
+    state.train = loaded.data.play.train ?? null
+    state.croc = loaded.data.play.croc ?? null
     state.busSticker = loaded.data.play.busSticker ?? ''
     state.seesawSticker = loaded.data.play.seesawSticker ?? ''
     state.bowlSticker = loaded.data.play.bowlSticker ?? ''
     state.frogSticker = loaded.data.play.frogSticker ?? ''
+    state.trainSticker = loaded.data.play.trainSticker ?? ''
+    state.crocSticker = loaded.data.play.crocSticker ?? ''
     state.view = loaded.data.play.view
   } else {
     startRound(state.mode)
@@ -571,6 +710,8 @@ export function createAppSession(
   if (state.seesaw?.settled && !state.seesaw.accounted) finishSeesaw()
   if (state.bowl?.settled && !state.bowl.accounted) finishBowl()
   if (state.frog?.settled && !state.frog.accounted) finishFrog()
+  if (state.train?.settled && !state.train.accounted) finishTrain()
+  if (state.croc?.settled && !state.croc.accounted) finishCroc()
 
   function tapDigit(digit: string) {
     if (state.view !== 'practice' || state.locked || state.settled) return
@@ -659,6 +800,8 @@ export function createAppSession(
     flushSeesawMove()
     flushBowlMove()
     flushFrogMove()
+    flushTrainMove()
+    flushCrocMove()
   }
 
   function openSettings() {
@@ -685,13 +828,22 @@ export function createAppSession(
         state.bowl = createBowlPlay(makeNoZeroRound(state.mode, ROUND_SIZE, rng))
         state.bowlSticker = ''
       }
-      startRound(state.mode)
-      if (openedView === 'bus' || openedView === 'busComplete') {
-        state.view = openedView
-        persistAll()
-        return
+      clearCrocTimer()
+      if (state.croc) {
+        state.croc = createCrocPlay(makeCrocRound(state.mode, rng))
+        state.crocSticker = ''
       }
-      if (openedView === 'seesaw' || openedView === 'seesawComplete') {
+      startRound(state.mode)
+      if (
+        openedView === 'bus' ||
+        openedView === 'busComplete' ||
+        openedView === 'seesaw' ||
+        openedView === 'seesawComplete' ||
+        openedView === 'frog' ||
+        openedView === 'frogComplete' ||
+        openedView === 'train' ||
+        openedView === 'trainComplete'
+      ) {
         state.view = openedView
         persistAll()
         return
@@ -702,8 +854,8 @@ export function createAppSession(
         if (state.bowl) startLiveBowlIntro(state.bowl)
         return
       }
-      if (openedView === 'frog' || openedView === 'frogComplete') {
-        state.view = openedView
+      if (openedView === 'croc' || openedView === 'crocComplete') {
+        state.view = 'croc'
         persistAll()
         return
       }
@@ -717,7 +869,11 @@ export function createAppSession(
       openedView === 'bowl' ||
       openedView === 'bowlComplete' ||
       openedView === 'frog' ||
-      openedView === 'frogComplete'
+      openedView === 'frogComplete' ||
+      openedView === 'train' ||
+      openedView === 'trainComplete' ||
+      openedView === 'croc' ||
+      openedView === 'crocComplete'
     ) {
       state.view = openedView
       persistAll()
@@ -814,12 +970,46 @@ export function createAppSession(
     persistAll()
   }
 
+  function openTrain() {
+    state.albumOpen = false
+    flushAllMoves()
+    if (state.train?.settled) {
+      state.view = 'trainComplete'
+      persistAll()
+      return
+    }
+    if (!state.train) {
+      startTrain()
+      return
+    }
+    state.view = 'train'
+    persistAll()
+  }
+
+  function openCroc() {
+    state.albumOpen = false
+    flushAllMoves()
+    if (state.croc?.settled) {
+      state.view = 'crocComplete'
+      persistAll()
+      return
+    }
+    if (!state.croc) {
+      startCroc()
+      return
+    }
+    state.view = 'croc'
+    persistAll()
+  }
+
   function switchPlay(kind: PlayKind) {
     if (playKindOf(state.view) === kind) return
     if (kind === 'practice') openPractice()
     else if (kind === 'bus') openBus()
     else if (kind === 'seesaw') openSeesaw()
     else if (kind === 'bowl') openBowl()
+    else if (kind === 'train') openTrain()
+    else if (kind === 'croc') openCroc()
     else openFrog()
   }
 
@@ -827,6 +1017,18 @@ export function createAppSession(
     if (state.view !== 'frogComplete') return
     state.albumOpen = false
     startFrog()
+  }
+
+  function anotherTrain() {
+    if (state.view !== 'trainComplete') return
+    state.albumOpen = false
+    startTrain()
+  }
+
+  function anotherCroc() {
+    if (state.view !== 'crocComplete') return
+    state.albumOpen = false
+    startCroc()
   }
 
   function anotherBus() {
@@ -867,6 +1069,8 @@ export function createAppSession(
     clearSeesawTimer()
     clearBowlTimer()
     clearFrogTimer()
+    clearTrainTimer()
+    clearCrocTimer()
     state.writable = true
     state.storageMessage = ''
     state.stats = { ...DEFAULT_SAVE }
@@ -878,11 +1082,15 @@ export function createAppSession(
     state.seesawSticker = ''
     state.bowlSticker = ''
     state.frogSticker = ''
+    state.trainSticker = ''
+    state.crocSticker = ''
     state.stickerEmoji = STICKERS[0]
     state.bus = null
     state.seesaw = null
     state.bowl = null
     state.frog = null
+    state.train = null
+    state.croc = null
     cancelSpeech()
     startRound(DEFAULT_SAVE.mode)
   }
@@ -1253,6 +1461,124 @@ export function createAppSession(
     else cancelSpeech()
   }
 
+  function withTrain(action: (play: TrainPlay) => void) {
+    const play = state.train
+    if (!play || state.view !== 'train' || play.settled) return
+    action(play)
+  }
+
+  function queueTrain(ms: number, fn: () => void) {
+    clearTrainTimer()
+    trainTimer = delay(() => {
+      trainTimer = 0
+      fn()
+    }, ms)
+  }
+
+  function trainTapCar(carId: string) {
+    withTrain((play) => {
+      if (tapTrainCar(play, carId)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function trainUndo() {
+    withTrain((play) => {
+      if (tapTrainUndo(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function trainHelp() {
+    withTrain((play) => {
+      if (!tapTrainHelp(play)) return
+      persistAll()
+      speakChinese({
+        text: zhCount(currentTrainProblem(play).target),
+        synth: synthOf(),
+      })
+    })
+  }
+
+  function trainConfirm() {
+    withTrain((play) => {
+      const result = confirmTrain(play)
+      if (result === 'empty' || result === 'locked') return
+      persistAll()
+      if (result === 'correct') {
+        sound.play('correct')
+        queueTrain(TRAIN_DEPART_MS, () => {
+          const current = state.train
+          if (!current?.moving) return
+          const next = arriveTrainNext(current)
+          if (next === 'done') finishTrain()
+          else persistAll()
+        })
+        return
+      }
+      sound.play('wrong')
+      queueTrain(TRAIN_HOLD_MS, () => {
+        const current = state.train
+        if (!current?.moving) return
+        restoreTrain(current)
+        persistAll()
+      })
+    })
+  }
+
+  function withCroc(action: (play: CrocPlay) => void) {
+    const play = state.croc
+    if (!play || state.view !== 'croc' || play.settled) return
+    action(play)
+  }
+
+  function queueCroc(ms: number, fn: () => void) {
+    clearCrocTimer()
+    crocTimer = delay(() => {
+      crocTimer = 0
+      fn()
+    }, ms)
+  }
+
+  function crocToggleHint() {
+    withCroc((play) => {
+      if (toggleCrocHint(play)) {
+        sound.play('tap')
+        persistAll()
+      }
+    })
+  }
+
+  function crocChoose(sign: CrocSign) {
+    withCroc((play) => {
+      const result = chooseCrocSign(play, sign)
+      if (result === 'locked') return
+      persistAll()
+      if (result === 'correct') {
+        sound.play('correct')
+        queueCroc(CROC_CHOMP_MS, () => {
+          const current = state.croc
+          if (!current?.moving) return
+          const next = arriveCrocNext(current)
+          if (next === 'done') finishCroc()
+          else persistAll()
+        })
+        return
+      }
+      sound.play('wrong')
+      queueCroc(CROC_SHAKE_MS, () => {
+        const current = state.croc
+        if (!current?.moving) return
+        restoreCroc(current)
+        persistAll()
+      })
+    })
+  }
+
   function handleKeydown(event: KeyboardEvent) {
     dispatchSessionKeydown(event, state, {
       closeAlbum,
@@ -1268,6 +1594,10 @@ export function createAppSession(
       bowlTapConfirm,
       frogPick,
       frogJump,
+      trainTapCar,
+      trainUndo,
+      trainConfirm,
+      crocChoose,
       busTapWaiting,
       busTapSeat,
       busTapOff,
@@ -1278,6 +1608,8 @@ export function createAppSession(
       anotherSeesaw,
       anotherBowl,
       anotherFrog,
+      anotherTrain,
+      anotherCroc,
     })
   }
 
@@ -1286,6 +1618,8 @@ export function createAppSession(
     clearSeesawTimer()
     clearBowlTimer()
     clearFrogTimer()
+    clearTrainTimer()
+    clearCrocTimer()
     cancelSpeech()
   }
 
@@ -1317,6 +1651,18 @@ export function createAppSession(
     frogPick,
     frogJump,
     flushFrogMove,
+    openTrain,
+    anotherTrain,
+    trainTapCar,
+    trainUndo,
+    trainHelp,
+    trainConfirm,
+    flushTrainMove,
+    openCroc,
+    anotherCroc,
+    crocChoose,
+    crocToggleHint,
+    flushCrocMove,
     requestReset,
     cancelReset,
     confirmReset,

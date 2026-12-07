@@ -16,12 +16,16 @@ import {
   type StopKind,
 } from '../logic/busRoute'
 import { bowlForDisk, type BowlPlay } from '../logic/bowlMove'
+import { crocForDisk, isCrocSign, type CrocMotion, type CrocPlay } from '../logic/crocMove'
+import { isCrocProblem, type CrocProblem } from '../logic/crocProblem'
 import { frogForDisk, type FrogPlay } from '../logic/frogMove'
 import { isFrogProblem } from '../logic/frogProblem'
 import { RANGE_LIMIT, RANGE_MAX, ROUND_SIZE, type Mode, type Op, type Problem } from '../logic/makeProblem'
 import { isLegacyStickerEmoji, isStickerId, type StickerId } from '../logic/stickerPool'
 import { seesawForDisk, type SeesawPlay } from '../logic/seesawMove'
 import { seesawRight } from '../logic/seesawProblem'
+import { trainForDisk, type TrainMotion, type TrainPlay } from '../logic/trainMove'
+import { isTrainProblem, type TrainProblem } from '../logic/trainProblem'
 
 // seesawRight 必须仍是 a：v3 档 play.right 存可变个数，idle 原点是 a 不是 answer。
 
@@ -36,6 +40,10 @@ export type GameView =
   | 'bowlComplete'
   | 'frog'
   | 'frogComplete'
+  | 'train'
+  | 'trainComplete'
+  | 'croc'
+  | 'crocComplete'
 
 export type PracticeSnapshot = {
   mode: Mode
@@ -60,10 +68,14 @@ export type PlaySnapshot = {
   seesaw: SeesawPlay | null
   bowl: BowlPlay | null
   frog: FrogPlay | null
+  train?: TrainPlay | null
+  croc?: CrocPlay | null
   busSticker?: StickerId
   seesawSticker?: StickerId
   bowlSticker?: StickerId
   frogSticker?: StickerId
+  trainSticker?: StickerId
+  crocSticker?: StickerId
 }
 
 const ANIMAL_KINDS: AnimalKind[] = ['cat', 'rabbit', 'bear', 'bird', 'frog']
@@ -105,7 +117,11 @@ function isGameView(value: unknown): value is GameView {
     value === 'bowl' ||
     value === 'bowlComplete' ||
     value === 'frog' ||
-    value === 'frogComplete'
+    value === 'frogComplete' ||
+    value === 'train' ||
+    value === 'trainComplete' ||
+    value === 'croc' ||
+    value === 'crocComplete'
   )
 }
 
@@ -527,6 +543,101 @@ function parseSeesaw(raw: unknown, _mode: Mode): SeesawPlay | null {
   return seesawForDisk(play)
 }
 
+function parseTrainMotion(value: unknown): TrainMotion {
+  if (value === 'idle' || value === 'depart' || value === 'short' || value === 'over') return value
+  return 'idle'
+}
+
+function parseTrain(raw: unknown): TrainPlay | null {
+  if (raw == null || !isRecord(raw)) return null
+  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
+  const problems: TrainProblem[] = []
+  for (const item of raw.problems) {
+    if (!isTrainProblem(item)) return null
+    problems.push({
+      target: item.target,
+      cars: item.cars.map((c) => ({ ...c })),
+    })
+  }
+  const settled = raw.settled === true
+  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
+  if (index == null) return null
+  if (!Array.isArray(raw.picked) || raw.picked.some((id) => typeof id !== 'string')) return null
+  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
+  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
+  if (!wrongOnce || !hintOnce) return null
+  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
+  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
+  if (firstTryThisRound == null || hintThisRound == null) return null
+  if (raw.accounted !== true && raw.accounted !== false) return null
+  if (raw.locked !== true && raw.locked !== false) return null
+  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
+  return trainForDisk({
+    problems,
+    index,
+    picked: raw.picked as string[],
+    motion: parseTrainMotion(raw.motion),
+    outcome: raw.outcome,
+    moving: raw.moving === true,
+    settled,
+    accounted: raw.accounted,
+    locked: raw.locked,
+    wrongOnce,
+    hintOnce,
+    firstTryThisRound,
+    hintThisRound,
+  })
+}
+
+function parseCrocMotion(value: unknown): CrocMotion {
+  if (value === 'idle' || value === 'chomp' || value === 'shake') return value
+  return 'idle'
+}
+
+function parseCroc(raw: unknown): CrocPlay | null {
+  if (raw == null || !isRecord(raw)) return null
+  if (!Array.isArray(raw.problems) || raw.problems.length !== ROUND_SIZE) return null
+  const problems: CrocProblem[] = []
+  for (const item of raw.problems) {
+    if (!isCrocProblem(item)) return null
+    problems.push({
+      left: { ...item.left },
+      right: { ...item.right },
+      answer: item.answer,
+    })
+  }
+  const settled = raw.settled === true
+  const index = intIn(raw.index, 0, ROUND_SIZE - 1)
+  if (index == null) return null
+  const picked = raw.picked === '' || isCrocSign(raw.picked) ? raw.picked : null
+  if (picked == null) return null
+  const wrongOnce = bools(raw.wrongOnce, ROUND_SIZE)
+  const hintOnce = bools(raw.hintOnce, ROUND_SIZE)
+  if (!wrongOnce || !hintOnce) return null
+  const firstTryThisRound = intIn(raw.firstTryThisRound, 0, ROUND_SIZE)
+  const hintThisRound = intIn(raw.hintThisRound, 0, ROUND_SIZE)
+  if (firstTryThisRound == null || hintThisRound == null) return null
+  if (raw.accounted !== true && raw.accounted !== false) return null
+  if (raw.locked !== true && raw.locked !== false) return null
+  if (raw.outcome !== '' && raw.outcome !== 'correct' && raw.outcome !== 'wrong') return null
+  return crocForDisk({
+    problems,
+    index,
+    picked,
+    showHint: raw.showHint === true,
+    motion: parseCrocMotion(raw.motion),
+    outcome: raw.outcome,
+    moving: raw.moving === true,
+    settled,
+    accounted: raw.accounted,
+    locked: raw.locked,
+    wrongOnce,
+    hintOnce,
+    firstTryThisRound,
+    hintThisRound,
+  })
+}
+
 export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (raw == null) return null
   if (!isRecord(raw)) return null
@@ -550,6 +661,14 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (raw.frog != null) {
     frog = parseFrog(raw.frog)
   }
+  let train: TrainPlay | null = null
+  if (raw.train != null) {
+    train = parseTrain(raw.train)
+  }
+  let croc: CrocPlay | null = null
+  if (raw.croc != null) {
+    croc = parseCroc(raw.croc)
+  }
   let view = raw.view
   if ((view === 'seesaw' || view === 'seesawComplete') && !seesaw) {
     view = practice.settled ? 'complete' : 'practice'
@@ -558,6 +677,12 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
     view = practice.settled ? 'complete' : 'practice'
   }
   if ((view === 'frog' || view === 'frogComplete') && !frog) {
+    view = practice.settled ? 'complete' : 'practice'
+  }
+  if ((view === 'train' || view === 'trainComplete') && !train) {
+    view = practice.settled ? 'complete' : 'practice'
+  }
+  if ((view === 'croc' || view === 'crocComplete') && !croc) {
     view = practice.settled ? 'complete' : 'practice'
   }
   if ((view === 'bus' || view === 'busComplete') && !bus) return null
@@ -569,10 +694,16 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
   if (view === 'bowl' && bowl?.settled) view = 'bowlComplete'
   if (view === 'frogComplete' && frog && !frog.settled) view = 'frog'
   if (view === 'frog' && frog?.settled) view = 'frogComplete'
+  if (view === 'trainComplete' && train && !train.settled) view = 'train'
+  if (view === 'train' && train?.settled) view = 'trainComplete'
+  if (view === 'crocComplete' && croc && !croc.settled) view = 'croc'
+  if (view === 'croc' && croc?.settled) view = 'crocComplete'
   const busSticker = isStickerId(raw.busSticker) ? raw.busSticker : undefined
   const seesawSticker = isStickerId(raw.seesawSticker) ? raw.seesawSticker : undefined
   const bowlSticker = isStickerId(raw.bowlSticker) ? raw.bowlSticker : undefined
   const frogSticker = isStickerId(raw.frogSticker) ? raw.frogSticker : undefined
+  const trainSticker = isStickerId(raw.trainSticker) ? raw.trainSticker : undefined
+  const crocSticker = isStickerId(raw.crocSticker) ? raw.crocSticker : undefined
   return {
     view,
     practice,
@@ -580,10 +711,14 @@ export function parsePlay(raw: unknown, mode: Mode): PlaySnapshot | null {
     seesaw,
     bowl,
     frog,
+    ...(train ? { train } : {}),
+    ...(croc ? { croc } : {}),
     ...(busSticker ? { busSticker } : {}),
     ...(seesawSticker ? { seesawSticker } : {}),
     ...(bowlSticker ? { bowlSticker } : {}),
     ...(frogSticker ? { frogSticker } : {}),
+    ...(trainSticker ? { trainSticker } : {}),
+    ...(crocSticker ? { crocSticker } : {}),
   }
 }
 
@@ -636,7 +771,11 @@ export function gameViewFrom(
     source === 'bowl' ||
     source === 'bowlComplete' ||
     source === 'frog' ||
-    source === 'frogComplete'
+    source === 'frogComplete' ||
+    source === 'train' ||
+    source === 'trainComplete' ||
+    source === 'croc' ||
+    source === 'crocComplete'
   ) {
     return source
   }

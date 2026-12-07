@@ -14,12 +14,16 @@ import bowlView from './views/bowlView.vue'
 import busCompleteView from './views/busCompleteView.vue'
 import busView from './views/busView.vue'
 import completeView from './views/completeView.vue'
+import crocCompleteView from './views/crocCompleteView.vue'
+import crocView from './views/crocView.vue'
 import frogCompleteView from './views/frogCompleteView.vue'
 import frogView from './views/frogView.vue'
 import parentSettingsView from './views/parentSettingsView.vue'
 import practiceView from './views/practiceView.vue'
 import seesawCompleteView from './views/seesawCompleteView.vue'
 import seesawView from './views/seesawView.vue'
+import trainCompleteView from './views/trainCompleteView.vue'
+import trainView from './views/trainView.vue'
 
 const session = createAppSession()
 const state = reactive(session.state)
@@ -41,6 +45,8 @@ const busStickerId = computed(() => displayStickerId(state.busSticker, true))
 const seesawStickerId = computed(() => displayStickerId(state.seesawSticker, true))
 const bowlStickerId = computed(() => displayStickerId(state.bowlSticker, true))
 const frogStickerId = computed(() => displayStickerId(state.frogSticker, true))
+const trainStickerId = computed(() => displayStickerId(state.trainSticker, true))
+const crocStickerId = computed(() => displayStickerId(state.crocSticker, true))
 const unlockedList = computed(() =>
   resolveUnlockedStickers({
     saved: state.stats.unlockedStickers,
@@ -52,6 +58,8 @@ const unlockedList = computed(() =>
       state.seesawSticker || undefined,
       state.bowlSticker || undefined,
       state.frogSticker || undefined,
+      state.trainSticker || undefined,
+      state.crocSticker || undefined,
     ],
   }),
 )
@@ -237,6 +245,37 @@ onUnmounted(() => {
       @album="session.openAlbum"
     />
 
+    <train-view
+      v-else-if="state.view === 'train' && state.train"
+      :play="state.train"
+      @car="session.trainTapCar"
+      @confirm="session.trainConfirm"
+      @help="session.trainHelp"
+    />
+
+    <train-complete-view
+      v-else-if="state.view === 'trainComplete'"
+      :sticker-id="trainStickerId"
+      :unlocked-count="unlockedList.length"
+      @again="session.anotherTrain"
+      @album="session.openAlbum"
+    />
+
+    <croc-view
+      v-else-if="state.view === 'croc' && state.croc"
+      :play="state.croc"
+      @choose="session.crocChoose"
+      @hint="session.crocToggleHint"
+    />
+
+    <croc-complete-view
+      v-else-if="state.view === 'crocComplete'"
+      :sticker-id="crocStickerId"
+      :unlocked-count="unlockedList.length"
+      @again="session.anotherCroc"
+      @album="session.openAlbum"
+    />
+
     <parent-settings-view
       v-else-if="state.view === 'settings'"
       :mode="state.mode"
@@ -258,6 +297,12 @@ onUnmounted(() => {
       :frog-rounds-completed="state.stats.frogRoundsCompleted"
       :frog-first-try-correct="state.stats.frogFirstTryCorrect"
       :frog-hint-count="state.stats.frogHintCount"
+      :train-rounds-completed="state.stats.trainRoundsCompleted ?? 0"
+      :train-first-try-correct="state.stats.trainFirstTryCorrect ?? 0"
+      :train-hint-count="state.stats.trainHintCount ?? 0"
+      :croc-rounds-completed="state.stats.crocRoundsCompleted ?? 0"
+      :croc-first-try-correct="state.stats.crocFirstTryCorrect ?? 0"
+      :croc-hint-count="state.stats.crocHintCount ?? 0"
       :storage-message="state.storageMessage"
       :reset-confirming="state.resetConfirming"
       :build-version="versions.buildVersion"

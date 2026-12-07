@@ -36,7 +36,10 @@ function playSwitch(el: HTMLElement) {
   return found
 }
 
-function selectPlay(el: HTMLElement, kind: 'practice' | 'bus' | 'seesaw' | 'bowl' | 'frog') {
+function selectPlay(
+  el: HTMLElement,
+  kind: 'practice' | 'bus' | 'seesaw' | 'bowl' | 'frog' | 'train' | 'croc',
+) {
   const sel = playSwitch(el)
   sel.value = kind
   sel.dispatchEvent(new Event('change', { bubbles: true }))
@@ -261,12 +264,22 @@ describe('界面响应', () => {
     await nextTick()
     const home = playSwitch(el)
     expect(home.value).toBe('practice')
-    expect([...home.options].map((item) => item.value)).toEqual(['practice', 'seesaw', 'bowl', 'frog', 'bus'])
+    expect([...home.options].map((item) => item.value)).toEqual([
+      'practice',
+      'seesaw',
+      'bowl',
+      'frog',
+      'train',
+      'croc',
+      'bus',
+    ])
     expect([...home.options].map((item) => item.textContent?.trim())).toEqual([
       '➕ 算式',
       '⚖️ 跷跷板',
       '🐭 小老鼠',
       '🐸 青蛙',
+      '🚂 小火车',
+      '🐊 小鳄鱼',
       '🚌 坐车',
     ])
     expect(home.options[home.selectedIndex]?.textContent?.trim()).toBe('➕ 算式')
@@ -307,6 +320,16 @@ describe('界面响应', () => {
     expect(el.querySelector('[data-pond]')).toBeTruthy()
     expect(el.querySelectorAll('[data-pad]')).toHaveLength(10)
     expect(el.querySelector('[data-frog-jump]')).toBeTruthy()
+    selectPlay(el, 'train')
+    await nextTick()
+    expect(playSwitch(el).value).toBe('train')
+    expect(el.querySelector('[data-train-stage]')).toBeTruthy()
+    expect(el.querySelectorAll('[data-train-car]')).toHaveLength(5)
+    selectPlay(el, 'croc')
+    await nextTick()
+    expect(playSwitch(el).value).toBe('croc')
+    expect(el.querySelector('[data-croc-stage]')).toBeTruthy()
+    expect(el.querySelectorAll('[data-croc-sign]')).toHaveLength(3)
     selectPlay(el, 'bus')
     await nextTick()
     expect(playSwitch(el).value).toBe('bus')

@@ -26,6 +26,12 @@ const props = defineProps<{
   frogRoundsCompleted: number
   frogFirstTryCorrect: number
   frogHintCount: number
+  trainRoundsCompleted?: number
+  trainFirstTryCorrect?: number
+  trainHintCount?: number
+  crocRoundsCompleted?: number
+  crocFirstTryCorrect?: number
+  crocHintCount?: number
   storageMessage: string
   resetConfirming: boolean
   buildVersion: string
@@ -131,7 +137,7 @@ function commitRange() {
         />
         <span>以内</span>
       </label>
-      <p class="hint">只作用于普通算式，坐车、跷跷板、小老鼠、青蛙仍是 10 以内。</p>
+      <p class="hint">只作用于普通算式，坐车、跷跷板、小老鼠、青蛙、小火车、小鳄鱼仍是 10 以内。</p>
 
       <p class="label">音效</p>
       <div class="sound-modes" role="radiogroup" aria-label="音效开关" data-sound-toggle>
@@ -185,6 +191,18 @@ function commitRange() {
         <li>青蛙次数 {{ frogRoundsCompleted }}</li>
         <li>首次答对 {{ frogFirstTryCorrect }}</li>
         <li>青蛙提示 {{ frogHintCount }}</li>
+      </ul>
+      <p class="label">小火车</p>
+      <ul class="stats">
+        <li>小火车次数 {{ trainRoundsCompleted ?? 0 }}</li>
+        <li>首次答对 {{ trainFirstTryCorrect ?? 0 }}</li>
+        <li>小火车提示 {{ trainHintCount ?? 0 }}</li>
+      </ul>
+      <p class="label">小鳄鱼</p>
+      <ul class="stats">
+        <li>小鳄鱼次数 {{ crocRoundsCompleted ?? 0 }}</li>
+        <li>首次答对 {{ crocFirstTryCorrect ?? 0 }}</li>
+        <li>小鳄鱼提示 {{ crocHintCount ?? 0 }}</li>
       </ul>
       <p v-if="storageMessage" class="warn">{{ storageMessage }}</p>
 

@@ -1,5 +1,7 @@
 import { currentStation } from '../logic/busMove'
+import type { CrocSign } from '../logic/crocProblem'
 import { frogStart } from '../logic/frogProblem'
+import { currentTrainProblem } from '../logic/trainMove'
 import { isEditableTarget, type AppState } from './sessionSnapshot'
 
 export type SessionKeyActions = {
@@ -16,6 +18,10 @@ export type SessionKeyActions = {
   bowlTapConfirm(): void
   frogPick(pad: number): void
   frogJump(): void
+  trainTapCar(carId: string): void
+  trainUndo(): void
+  trainConfirm(): void
+  crocChoose(sign: CrocSign): void
   busTapWaiting(id: string): void
   busTapSeat(index: number): void
   busTapOff(id: string): void
@@ -26,6 +32,8 @@ export type SessionKeyActions = {
   anotherSeesaw(): void
   anotherBowl(): void
   anotherFrog(): void
+  anotherTrain(): void
+  anotherCroc(): void
 }
 
 export function dispatchSessionKeydown(
@@ -83,6 +91,67 @@ export function dispatchSessionKeydown(
     if (event.key === 'Enter') {
       event.preventDefault()
       actions.anotherFrog()
+    }
+    return
+  }
+  if (state.view === 'trainComplete') {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.anotherTrain()
+    }
+    return
+  }
+  if (state.view === 'crocComplete') {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.anotherCroc()
+    }
+    return
+  }
+
+  if (state.view === 'train' && state.train) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      actions.trainConfirm()
+      return
+    }
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      event.preventDefault()
+      actions.trainUndo()
+      return
+    }
+    if (event.key >= '1' && event.key <= '9') {
+      const targetVal = Number(event.key)
+      const problem = currentTrainProblem(state.train)
+      const unpicked = problem.cars.find(
+        (car) => car.value === targetVal && !state.train!.picked.includes(car.id),
+      )
+      const pickedSame = problem.cars.find(
+        (car) => car.value === targetVal && state.train!.picked.includes(car.id),
+      )
+      const chosen = unpicked ?? pickedSame
+      if (chosen) {
+        event.preventDefault()
+        actions.trainTapCar(chosen.id)
+      }
+    }
+    return
+  }
+
+  if (state.view === 'croc' && state.croc) {
+    if (event.key === '>' || event.key === '.' || event.key === 'ArrowLeft' || event.key === '1') {
+      event.preventDefault()
+      actions.crocChoose('>')
+      return
+    }
+    if (event.key === '=' || event.key === ' ' || event.key === 'ArrowDown' || event.key === '2') {
+      event.preventDefault()
+      actions.crocChoose('=')
+      return
+    }
+    if (event.key === '<' || event.key === ',' || event.key === 'ArrowRight' || event.key === '3') {
+      event.preventDefault()
+      actions.crocChoose('<')
     }
     return
   }
