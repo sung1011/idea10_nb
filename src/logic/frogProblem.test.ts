@@ -3,16 +3,17 @@ import { makeNoZeroRound, mulberry32, problemKey, ROUND_SIZE, type Problem } fro
 import { frogFacesRight, isFrogProblem, makeFrogRound, padSlot } from './frogProblem'
 
 describe('荷叶位置', () => {
-  it('1 到 5 在上排，6 到 10 在下排折返，相邻荷叶贴着', () => {
+  it('1 到 10 从左往右沿折线交错排开，不再在 5 和 6 之间 180 度翻折', () => {
     expect(padSlot(1)).toEqual({ col: 0, row: 0 })
+    expect(padSlot(2)).toEqual({ col: 1, row: 1 })
     expect(padSlot(5)).toEqual({ col: 4, row: 0 })
-    expect(padSlot(6)).toEqual({ col: 4, row: 1 })
-    expect(padSlot(10)).toEqual({ col: 0, row: 1 })
+    expect(padSlot(6)).toEqual({ col: 5, row: 1 })
+    expect(padSlot(10)).toEqual({ col: 9, row: 1 })
     for (let pad = 1; pad < 10; pad += 1) {
       const left = padSlot(pad)
       const right = padSlot(pad + 1)
-      const distance = Math.abs(left.col - right.col) + Math.abs(left.row - right.row)
-      expect(distance).toBe(1)
+      expect(right.col - left.col).toBe(1)
+      expect(Math.abs(right.row - left.row)).toBe(1)
     }
   })
 
@@ -28,10 +29,12 @@ describe('荷叶位置', () => {
     expect(isFrogProblem({ a: 4, b: 0, op: '+', answer: 4 })).toBe(false)
   })
 
-  it('朝向跟着目标荷叶的左右', () => {
+  it('前进一律朝右，后退一律朝左', () => {
     expect(frogFacesRight(2, 4)).toBe(true)
-    expect(frogFacesRight(8, 10)).toBe(false)
     expect(frogFacesRight(5, 6)).toBe(true)
+    expect(frogFacesRight(8, 10)).toBe(true)
+    expect(frogFacesRight(8, 5)).toBe(false)
+    expect(frogFacesRight(6, 5)).toBe(false)
   })
 })
 

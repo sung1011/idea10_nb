@@ -41,6 +41,11 @@ describe('青蛙荷叶', () => {
     expect(pads.map((pad) => pad.textContent?.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'])
     const cells = pads.map((pad) => pad.getAttribute('style'))
     expect(new Set(cells).size).toBe(10)
+    const leftPositions = pads.map((pad) => parseFloat(pad.style.left))
+    for (let i = 1; i < leftPositions.length; i += 1) {
+      expect(leftPositions[i]!).toBeGreaterThan(leftPositions[i - 1]!)
+    }
+    expect(el.querySelector('[data-pond-trail] polyline')).toBeTruthy()
     expect(el.querySelector('[data-frog]')?.getAttribute('data-at')).toBe('3')
     const card = el.querySelector('[data-frog-card]')
     expect(card?.getAttribute('data-op')).toBe('+')

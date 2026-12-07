@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { frogFacesRight, frogStart, padAnchor, padSlot } from '../logic/frogProblem'
+import { frogFacesRight, frogStart, padAnchor } from '../logic/frogProblem'
 import type { FrogPlay } from '../logic/frogMove'
 
 const props = defineProps<{
@@ -12,6 +12,13 @@ const emit = defineEmits<{
 }>()
 
 const pads = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+const trailPoints = pads
+  .map((pad) => {
+    const pt = padAnchor(pad)
+    return `${pt.x},${pt.y}`
+  })
+  .join(' ')
+
 const pond = ref<HTMLElement | null>(null)
 let dragging = false
 
@@ -23,6 +30,14 @@ const anchor = computed(() => padAnchor(frogAt.value))
 const pose = computed(() =>
   props.play.motion === 'idle' && props.play.picked > 0 && !props.play.moving ? 'ready' : 'sit',
 )
+
+function padStyle(pad: number) {
+  const pt = padAnchor(pad)
+  return {
+    left: `${pt.x}%`,
+    top: `${pt.y}%`,
+  }
+}
 
 function padFromPoint(x: number, y: number): number | null {
   const frog = pond.value?.querySelector('[data-frog]') as HTMLElement | null
@@ -69,9 +84,30 @@ function onPointerUp() {
     @pointercancel="onPointerUp"
   >
     <svg class="water-art" viewBox="0 0 360 230" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M36 96 q22 -6 44 0 t44 0" fill="none" stroke="#d8fbf5" stroke-width="2.6" stroke-linecap="round" opacity="0.65" />
-      <path d="M210 112 q24 -6 48 0 t44 0" fill="none" stroke="#d8fbf5" stroke-width="2.6" stroke-linecap="round" opacity="0.65" />
-      <path d="M62 204 q20 -5 40 0 t40 0" fill="none" stroke="#d8fbf5" stroke-width="2.4" stroke-linecap="round" opacity="0.55" />
+      <path d="M26 42 q22 -6 44 0 t44 0" fill="none" stroke="#d8fbf5" stroke-width="2.4" stroke-linecap="round" opacity="0.62" />
+      <path d="M224 48 q24 -6 48 0 t44 0" fill="none" stroke="#d8fbf5" stroke-width="2.4" stroke-linecap="round" opacity="0.62" />
+      <path d="M116 208 q20 -5 40 0 t40 0" fill="none" stroke="#d8fbf5" stroke-width="2.2" stroke-linecap="round" opacity="0.52" />
+    </svg>
+
+    <svg class="pond-trail" data-pond-trail viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <polyline
+        :points="trailPoints"
+        fill="none"
+        stroke="rgba(255, 252, 240, 0.88)"
+        stroke-width="8.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        vector-effect="non-scaling-stroke"
+      />
+      <polyline
+        :points="trailPoints"
+        fill="none"
+        stroke="#2a7c66"
+        stroke-width="3.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        vector-effect="non-scaling-stroke"
+      />
     </svg>
 
     <button
@@ -87,7 +123,7 @@ function onPointerUp() {
       :aria-label="`荷叶 ${pad}`"
       :aria-pressed="play.picked === pad"
       :disabled="play.moving || play.locked || play.settled"
-      :style="{ gridColumn: padSlot(pad).col + 1, gridRow: padSlot(pad).row + 1 }"
+      :style="padStyle(pad)"
       @click="emit('pick', pad)"
     >
       <svg class="leaf-art" viewBox="0 0 72 72" aria-hidden="true">
@@ -214,12 +250,7 @@ function onPointerUp() {
 <style scoped>
 .pond {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(68px, 1fr));
-  gap: 42px 4px;
-  min-height: 238px;
-  padding: 52px 4px 14px;
+  min-height: 236px;
   overflow: visible;
   border: 3px solid var(--line);
   border-radius: 30px;
@@ -234,7 +265,8 @@ function onPointerUp() {
   touch-action: none;
 }
 
-.water-art {
+.water-art,
+.pond-trail {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -243,16 +275,22 @@ function onPointerUp() {
   pointer-events: none;
 }
 
+.pond-trail {
+  z-index: 0;
+}
+
 .pad {
-  position: relative;
+  position: absolute;
   z-index: 1;
-  min-height: 68px;
+  width: clamp(50px, 13.8vw, 62px);
+  height: clamp(50px, 13.8vw, 62px);
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   display: grid;
   place-items: center;
+  transform: translate(-50%, -50%);
 }
 
 .leaf-art {
@@ -260,8 +298,6 @@ function onPointerUp() {
   inset: 0;
   width: 100%;
   height: 100%;
-  max-width: 70px;
-  max-height: 70px;
   margin: auto;
   pointer-events: none;
   transition: transform 0.15s ease;
@@ -275,9 +311,9 @@ function onPointerUp() {
   position: relative;
   z-index: 1;
   margin-top: 2px;
-  padding: 1px 6px;
+  padding: 1px 5px;
   border-radius: 999px;
-  font-size: 1.48rem;
+  font-size: clamp(1.22rem, 3.8vw, 1.44rem);
   font-weight: 800;
   line-height: 1;
   color: #fffdf8;
@@ -297,7 +333,7 @@ function onPointerUp() {
 
 .pad[data-picked='true'] .leaf-art {
   filter: drop-shadow(0 0 8px rgba(231, 111, 81, 0.6));
-  transform: scale(1.05);
+  transform: scale(1.07);
 }
 
 .pad[data-splash='true'] {
@@ -311,11 +347,11 @@ function onPointerUp() {
 .frog {
   position: absolute;
   z-index: 3;
-  width: 58px;
-  height: 54px;
+  width: 54px;
+  height: 50px;
   margin-left: 0;
-  transform: translate(-50%, -134%);
-  transition: left 260ms ease, top 260ms ease;
+  transform: translate(-50%, -122%);
+  transition: left 250ms ease, top 250ms ease;
   pointer-events: none;
   filter: drop-shadow(0 5px 6px rgba(24, 58, 42, 0.36));
 }
@@ -339,7 +375,7 @@ function onPointerUp() {
 }
 
 .frog[data-pose='ready'] {
-  transform: translate(-50%, -122%) scale(1.05, 0.92);
+  transform: translate(-50%, -115%) scale(1.05, 0.92);
 }
 
 .frog[data-motion='cheer'] {
@@ -350,13 +386,29 @@ function onPointerUp() {
   position: absolute;
   left: 50%;
   top: 80%;
-  width: 48px;
-  height: 18px;
+  width: 46px;
+  height: 17px;
   border: 2.5px solid #3b2a1a;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 40%, #ffffff 0%, #9ee7f5 65%, #5ebcd4 100%);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55);
   transform: translate(-50%, -20%);
+}
+
+@media (max-height: 680px) {
+  .pond {
+    min-height: 196px;
+  }
+
+  .pad {
+    width: clamp(46px, 12.6vw, 54px);
+    height: clamp(46px, 12.6vw, 54px);
+  }
+
+  .frog {
+    width: 46px;
+    height: 43px;
+  }
 }
 
 @keyframes frog-breathe {
@@ -382,23 +434,23 @@ function onPointerUp() {
 @keyframes wobble {
   0%,
   100% {
-    transform: rotate(0deg);
+    transform: translate(-50%, -50%) rotate(0deg);
   }
   25% {
-    transform: rotate(-6deg);
+    transform: translate(-50%, -50%) rotate(-6deg);
   }
   75% {
-    transform: rotate(6deg);
+    transform: translate(-50%, -50%) rotate(6deg);
   }
 }
 
 @keyframes joy {
   0%,
   100% {
-    transform: translate(-50%, -134%);
+    transform: translate(-50%, -122%);
   }
   50% {
-    transform: translate(-50%, -168%);
+    transform: translate(-50%, -156%);
   }
 }
 </style>

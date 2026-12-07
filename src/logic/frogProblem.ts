@@ -4,13 +4,15 @@ export const PAD_MIN = 1
 export const PAD_MAX = 10
 
 export function padSlot(pad: number): { col: number; row: number } {
-  if (pad <= 5) return { col: pad - 1, row: 0 }
-  return { col: PAD_MAX - pad, row: 1 }
+  const clamped = Math.min(PAD_MAX, Math.max(PAD_MIN, pad))
+  return { col: clamped - 1, row: (clamped - 1) % 2 }
 }
 
 export function padAnchor(pad: number): { x: number; y: number } {
   const slot = padSlot(pad)
-  return { x: (slot.col + 0.5) * 20, y: slot.row === 0 ? 38 : 78 }
+  const x = Number((8.2 + slot.col * (83.6 / 9)).toFixed(2))
+  const y = slot.row === 0 ? 44 : 80
+  return { x, y }
 }
 
 export function frogStart(problem: Problem): number {
@@ -120,8 +122,5 @@ export function makeFrogRound(
 
 export function frogFacesRight(from: number, to: number): boolean {
   if (to === from) return true
-  const start = padSlot(from)
-  const end = padSlot(to)
-  if (end.col === start.col) return true
-  return end.col > start.col
+  return to > from
 }
