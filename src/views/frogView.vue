@@ -108,4 +108,48 @@ const canJump = computed(
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     0 3px 0 rgba(59, 42, 26, 0.28);
 }
+
+@media (max-height: 680px) {
+  .frog {
+    gap: 7px;
+  }
+
+  .card {
+    min-height: 60px;
+    padding: 6px 22px 8px;
+  }
+
+  .step {
+    font-size: 2.2rem;
+  }
+
+  .jump {
+    min-height: 54px;
+    font-size: 1.65rem;
+  }
+}
+
+@media (min-width: 760px) and (orientation: landscape) {
+  .frog {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.75fr);
+    align-items: center;
+    gap: 12px 22px;
+  }
+
+  .frog > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .frog > :deep(.pond) {
+    grid-column: 1;
+    grid-row: 2 / span 2;
+  }
+
+  .card,
+  .jump {
+    grid-column: 2;
+    width: 100%;
+    justify-self: stretch;
+  }
+}
 </style>

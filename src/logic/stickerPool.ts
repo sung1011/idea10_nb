@@ -124,6 +124,70 @@ export function parseStickerBag(order: unknown, next: unknown): StickerBag {
   return { order: order.slice(), next }
 }
 
+export const STICKER_NAME: Record<StickerId, string> = {
+  star: '小星星',
+  rabbit: '小兔子',
+  cat: '小猫咪',
+  rocket: '小火箭',
+  dino: '小恐龙',
+  strawberry: '红草莓',
+  dog: '小狗狗',
+  bear: '小棕熊',
+  pig: '小粉猪',
+  chick: '小黄鸡',
+  penguin: '小企鹅',
+  panda: '大熊猫',
+  fox: '小狐狸',
+  whale: '小蓝鲸',
+  octopus: '小章鱼',
+  butterfly: '花蝴蝶',
+  ladybug: '小瓢虫',
+  sunflower: '向日葵',
+  rainbow: '七彩虹',
+  moon: '弯月亮',
+  cherries: '红樱桃',
+  watermelon: '大西瓜',
+  icecream: '冰淇淋',
+  car: '小汽车',
+  sailboat: '小帆船',
+}
+
+export function parseUnlockedStickers(raw: unknown): StickerId[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<StickerId>()
+  const out: StickerId[] = []
+  for (const item of raw) {
+    if (isStickerId(item) && !seen.has(item)) {
+      seen.add(item)
+      out.push(item)
+    }
+  }
+  return out
+}
+
+export function resolveUnlockedStickers(options: {
+  saved?: readonly StickerId[]
+  bag?: StickerBag
+  totalCompletedRounds?: number
+  activeIds?: readonly (string | undefined)[]
+}): StickerId[] {
+  if ((options.totalCompletedRounds ?? 0) >= STICKER_POOL_SIZE) {
+    return STICKER_IDS.slice()
+  }
+  const seen = new Set<StickerId>(options.saved ?? [])
+  if (options.bag && isValidBagOrder(options.bag.order)) {
+    const count = Math.min(STICKER_POOL_SIZE, Math.max(0, options.bag.next))
+    for (let i = 0; i < count; i += 1) {
+      const id = options.bag.order[i]
+      if (id) seen.add(id)
+    }
+  }
+  for (const candidate of options.activeIds ?? []) {
+    if (isStickerId(candidate)) seen.add(candidate)
+  }
+  return STICKER_IDS.filter((id) => seen.has(id))
+}
+
 export function dealSticker(bag: StickerBag, rng: () => number): { id: StickerId; bag: StickerBag } {
   const live = isValidBagOrder(bag.order) && bag.next >= 0 && bag.next <= STICKER_POOL_SIZE
   if (!live || bag.next >= STICKER_POOL_SIZE) {

@@ -13,6 +13,7 @@ import {
   normalizeRange,
   parseInput,
   problemKey,
+  updateMissedKeys,
 } from './makeProblem'
 
 function assertInRange(problem: ReturnType<typeof allAddProblems>[number]) {
@@ -209,5 +210,44 @@ describe('算式范围', () => {
       expect(item.a).toBeLessThanOrEqual(RANGE_MAX)
       expect(item.answer).toBeLessThanOrEqual(RANGE_MAX)
     }
+  })
+
+  it('大范围 999 按需采样毫秒级返回，不枚举百万候选且满足混合与零题约束', () => {
+    const t0 = performance.now()
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const round = makeRound('mix', ROUND_SIZE, mulberry32(seed + 500), 999)
+      expect(round).toHaveLength(10)
+      expect(new Set(round.map(problemKey)).size).toBe(10)
+      expect(round.filter(isZeroRelated).length).toBeLessThanOrEqual(1)
+      expect(round.some((item) => item.op === '+')).toBe(true)
+      expect(round.some((item) => item.op === '-')).toBe(true)
+      for (const item of round) {
+        if (item.op === '+') expect(item.answer).toBeLessThanOrEqual(999)
+        else expect(item.a).toBeLessThanOrEqual(999)
+      }
+    }
+    expect(performance.now() - t0).toBeLessThan(120)
+  })
+
+  it('错题温习池记录答错算式、答对自动移出，新轮最多温和混入 2 道', () => {
+    const p1 = { a: 8, b: 5, op: '-' as const, answer: 3 }
+    const p2 = { a: 4, b: 5, op: '+' as const, answer: 9 }
+    const p3 = { a: 7, b: 2, op: '-' as const, answer: 5 }
+    const missed = updateMissedKeys([], [p1, p2, p3], [true, true, false])
+    expect(missed).toEqual(['4+5', '8-5'])
+
+    const nextRound = makeRound('mix', ROUND_SIZE, mulberry32(15), 10, true, [
+      '4+5',
+      '8-5',
+      '9-3',
+      '99+99',
+    ])
+    const keys = new Set(nextRound.map(problemKey))
+    expect(keys.has('4+5')).toBe(true)
+    expect(keys.has('8-5')).toBe(true)
+    expect(keys.has('99+99')).toBe(false)
+
+    const cleared = updateMissedKeys(missed, [p1, p2], [false, false])
+    expect(cleared).toEqual([])
   })
 })

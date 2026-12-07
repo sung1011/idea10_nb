@@ -11,7 +11,7 @@ import {
   type VersionGroup,
 } from '../logic/appVersion'
 
-export const POLL_MS = 10_000
+export const POLL_MS = 60_000
 
 export type VersionFetch = (url: string, init?: RequestInit) => Promise<Response>
 export type VersionReloader = (href: string) => void
@@ -95,17 +95,48 @@ export function useAppVersions() {
   })
   let timer = 0
 
+  function stopPolling() {
+    if (timer) {
+      window.clearInterval(timer)
+      timer = 0
+    }
+  }
+
+  function startPolling() {
+    stopPolling()
+    timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      void checker.refresh()
+    }, POLL_MS)
+  }
+
+  function onVisibilityChange() {
+    if (typeof document === 'undefined') return
+    if (document.visibilityState === 'hidden') {
+      stopPolling()
+    } else {
+      void checker.refresh()
+      startPolling()
+    }
+  }
+
   onMounted(() => {
     checker.stripReload()
     checker.markRunningBuild()
     void checker.refresh()
-    timer = window.setInterval(() => {
-      void checker.refresh()
-    }, POLL_MS)
+    if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+      startPolling()
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibilityChange)
+    }
   })
 
   onUnmounted(() => {
-    if (timer) window.clearInterval(timer)
+    stopPolling()
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
   })
 
   return checker

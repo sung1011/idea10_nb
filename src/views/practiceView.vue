@@ -176,4 +176,49 @@ const emit = defineEmits<{
     transform: translateX(6px);
   }
 }
+
+@media (max-height: 680px) {
+  .practice {
+    gap: 5px;
+  }
+
+  .board {
+    padding: 8px 10px 10px;
+    border-radius: 20px;
+  }
+
+  .eq {
+    font-size: clamp(1.95rem, 9.2vw, 2.5rem);
+  }
+
+  .hint-btn {
+    min-height: 36px;
+    padding: 3px 14px 5px 11px;
+    font-size: 0.9rem;
+  }
+}
+
+@media (min-width: 760px) and (orientation: landscape) {
+  .practice {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+    align-items: center;
+    gap: 12px 22px;
+  }
+
+  .practice > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .practice > :deep(.keypad) {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    align-self: center;
+  }
+
+  .board,
+  .hint-btn,
+  .practice > :deep(.hint) {
+    grid-column: 1;
+  }
+}
 </style>

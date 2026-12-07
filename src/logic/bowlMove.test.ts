@@ -31,14 +31,21 @@ function tenAdd(first = { a: 3, b: 5, op: '+' as const, answer: 8 }) {
 }
 
 describe('选数与确定', () => {
-  it('选数不揭盖、不透数量；空确定无效', () => {
+  it('选数不揭盖、不透数量；单数字改主意直接替换；空确定无效', () => {
     const play = tenAdd()
     expect(play.motion).toBe('idle')
     expect(bowlLidOpen(play)).toBe(false)
+    expect(tapBowlDigit(play, '3')).toBe(true)
+    expect(play.input).toBe('3')
     expect(tapBowlDigit(play, '5')).toBe(true)
     expect(play.input).toBe('5')
+    expect(tapBowlDigit(play, '1')).toBe(true)
+    expect(tapBowlDigit(play, '0')).toBe(true)
+    expect(play.input).toBe('10')
     expect(bowlLidOpen(play)).toBe(false)
     expect(play.motion).toBe('idle')
+    expect(tapBowlDelete(play)).toBe(true)
+    expect(play.input).toBe('1')
     expect(tapBowlDelete(play)).toBe(true)
     expect(play.input).toBe('')
     expect(confirmBowl(play)).toBe('empty')

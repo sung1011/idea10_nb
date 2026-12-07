@@ -55,4 +55,22 @@ const confirmDisabled = computed(
   display: grid;
   gap: 10px;
 }
+
+@media (max-height: 680px) {
+  .bowl {
+    gap: 7px;
+  }
+}
+
+@media (min-width: 760px) and (orientation: landscape) {
+  .bowl {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+    align-items: center;
+    gap: 12px 22px;
+  }
+
+  .bowl > :first-child {
+    grid-column: 1 / -1;
+  }
+}
 </style>

@@ -1,5 +1,11 @@
-import { DEFAULT_RANGE, normalizeRange, type Mode } from '../logic/makeProblem'
-import { parseStickerBag, type StickerId } from '../logic/stickerPool'
+import {
+  DEFAULT_RANGE,
+  MISSED_POOL_LIMIT,
+  normalizeRange,
+  parseProblemKey,
+  type Mode,
+} from '../logic/makeProblem'
+import { parseStickerBag, parseUnlockedStickers, type StickerId } from '../logic/stickerPool'
 import { parsePlay, type PlaySnapshot } from './playSnapshot'
 
 export const STORAGE_KEY = 'idea10Nb.v1'
@@ -28,6 +34,9 @@ export type SaveData = {
   frogHintCount: number
   stickerBag: StickerId[]
   stickerBagNext: number
+  unlockedStickers?: StickerId[]
+  missedKeys?: string[]
+  soundEnabled?: boolean
   play: PlaySnapshot | null
 }
 
@@ -81,6 +90,20 @@ function nonNegInt(value: unknown): number | null {
   return value
 }
 
+export function parseMissedKeys(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const item of raw) {
+    if (typeof item !== 'string') continue
+    if (parseProblemKey(item) == null || seen.has(item)) continue
+    seen.add(item)
+    out.push(item)
+    if (out.length >= MISSED_POOL_LIMIT) break
+  }
+  return out
+}
+
 function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'version'> | null {
   if (!isMode(rec.mode)) return null
   const roundsCompleted = nonNegInt(rec.roundsCompleted)
@@ -104,6 +127,8 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
   const frogFirstTryCorrect = rec.frogFirstTryCorrect == null ? 0 : nonNegInt(rec.frogFirstTryCorrect)
   const frogHintCount = rec.frogHintCount == null ? 0 : nonNegInt(rec.frogHintCount)
   const bag = parseStickerBag(rec.stickerBag, rec.stickerBagNext)
+  const unlockedStickers = parseUnlockedStickers(rec.unlockedStickers)
+  const missedKeys = parseMissedKeys(rec.missedKeys)
   if (
     busTripsCompleted == null ||
     busSoloCompleted == null ||
@@ -143,6 +168,9 @@ function parseStats(rec: Record<string, unknown>): Omit<SaveData, 'play' | 'vers
     frogHintCount,
     stickerBag: bag.order,
     stickerBagNext: bag.next,
+    ...(unlockedStickers.length > 0 ? { unlockedStickers } : {}),
+    ...(missedKeys.length > 0 ? { missedKeys } : {}),
+    ...(rec.soundEnabled === false ? { soundEnabled: false } : {}),
   }
 }
 

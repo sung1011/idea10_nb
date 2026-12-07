@@ -110,8 +110,7 @@ export function arriveBowlNext(play: BowlPlay): 'next' | 'done' {
 export function tapBowlDigit(play: BowlPlay, digit: string): boolean {
   if (play.moving || play.settled || play.locked) return false
   if (!/^\d$/.test(digit)) return false
-  if (play.input.length >= 2) return false
-  play.input += digit
+  play.input = play.input === '1' && digit === '0' ? '10' : digit
   return true
 }
 

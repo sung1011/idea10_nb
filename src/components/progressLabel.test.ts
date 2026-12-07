@@ -41,8 +41,25 @@ describe('图形进度圆珠与立体木块提示', () => {
     })
     subApp.mount(subEl)
     expect(subEl.textContent).toContain('一共 6 块，拿走 2 块')
+    expect(subEl.querySelector('[data-ten-frame="sub"]')).toBeTruthy()
     expect(subEl.querySelectorAll('svg.cube')).toHaveLength(6)
     expect(subEl.querySelectorAll('svg.cube.gone')).toHaveLength(2)
     subApp.unmount()
+  })
+
+  it('超过 20 的大数算式自动使用十位长木条（Base-10 Rods）与个位木块', () => {
+    const bigEl = document.createElement('div')
+    document.body.appendChild(bigEl)
+    const bigApp = createApp(blockHint, {
+      problem: { a: 34, b: 18, op: '+', answer: 52 },
+    })
+    bigApp.mount(bigEl)
+    expect(bigEl.querySelector('[data-base10="left"]')).toBeTruthy()
+    expect(bigEl.querySelector('[data-base10="right"]')).toBeTruthy()
+    expect(bigEl.querySelectorAll('svg.rod.left')).toHaveLength(3)
+    expect(bigEl.querySelectorAll('[data-base10="left"] svg.cube.left')).toHaveLength(4)
+    expect(bigEl.querySelectorAll('svg.rod.right')).toHaveLength(1)
+    expect(bigEl.querySelectorAll('[data-base10="right"] svg.cube.right')).toHaveLength(8)
+    bigApp.unmount()
   })
 })

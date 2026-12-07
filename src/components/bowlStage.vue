@@ -321,7 +321,15 @@ function showInput() {
     0 6px 10px rgba(59, 42, 26, 0.16);
 }
 
-.stay,
+.stay {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 28px;
+}
+
 .take,
 .inside {
   display: flex;

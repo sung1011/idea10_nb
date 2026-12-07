@@ -99,4 +99,28 @@ const target = computed(() => (problem.value ? seesawTarget(problem.value) : 0))
     inset 0 2px 0 #ffffff,
     0 2px 0 #c9995a;
 }
+
+@media (max-height: 680px) {
+  .seesaw {
+    gap: 7px;
+  }
+}
+
+@media (min-width: 760px) and (orientation: landscape) {
+  .seesaw {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+    align-items: center;
+    gap: 12px 22px;
+  }
+
+  .seesaw > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .seesaw > :deep(.keypad) {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: center;
+  }
+}
 </style>

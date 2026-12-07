@@ -1,15 +1,16 @@
 # 工程落地点
 
-纯前端 Vue 3 + Vite + TypeScript，GitHub Pages 发布。无后端、无 Service Worker、无离线缓存、无音效。
+纯前端 Vue 3 + Vite + TypeScript，GitHub Pages 发布。无后端、无 Service Worker、无离线缓存、无外部音频文件（由 Web Audio API 实时合成轻木琴音效并支持静音）。
 
 ## 结构
 
-- `src/logic/makeProblem.ts` 出题：`RANGE_MAX=10` 仍是坐车/跷跷板/盖碗固定上限；`DEFAULT_RANGE=10`、`RANGE_LIMIT=999`；`normalizeRange` 把空/0/非正回 10，小数取最近正整数，超过 999 按 999。加法 `a+b≤N`，减法被减数 `a≤N` 且 `a≥b`。一轮 10 题不重复，混合必含加减，含 0 题每轮最多 1 道（只约束普通算式）。`makeRound` 第四参 `range` 只给普通算式用；第五参 `allowZero` 默认 true。跷跷板/小老鼠新局走 `makeNoZeroRound`（a、b、得数都不为 0），10 以内排除 0 后加减各 45 题
-- `src/storage/appStorage.ts` 键 `idea10Nb.v1`，内部 version 5：统计+对局同一 JSON；读 v1/v2/v3/v4 升到 5 并保留已有对局，缺青蛙统计当 0，缺青蛙对局当空。损坏或更高版本不覆盖（0.6.16 只认到 v4，读到 v5 会失败且不写回）；坏盖碗/坏跷跷板/坏青蛙只丢掉该局，绝不让 parseBus 失败或整份 play 判空；贴纸袋 `stickerBag`/`stickerBagNext` 为可选字段，缺或损坏当空袋，不丢各局。可选 `rangeMax`，缺字段按 10
+- `src/logic/makeProblem.ts` 出题：`RANGE_MAX=10` 仍是坐车/跷跷板/盖碗固定上限；`DEFAULT_RANGE=10`、`RANGE_LIMIT=999`；`normalizeRange` 把空/0/非正回 10，小数取最近正整数，超过 999 按 999。`N > 30` 时走 $O(\text{count})$ 拒绝采样避免百万级候选枚举；`updateMissedKeys` 维护最近答错算式并在新轮温和混入最多 2 道。加法 `a+b≤N`，减法被减数 `a≤N` 且 `a≥b`。一轮 10 题不重复，混合必含加减，含 0 题每轮最多 1 道（只约束普通算式）。跷跷板/小老鼠新局走 `makeNoZeroRound`（a、b、得数都不为 0）
+- `src/storage/appStorage.ts` 键 `idea10Nb.v1`，内部 version 5：统计+对局同一 JSON；读 v1/v2/v3/v4 升到 5 并保留已有对局，缺青蛙统计当 0，缺青蛙对局当空。可选 `unlockedStickers`、`missedKeys`、`soundEnabled`（默认省略保持向后兼容）；可选 `rangeMax`，缺字段按 10
 - `src/storage/playSnapshot.ts` 校验并规范化可恢复对局（含 `seesaw`/`bowl`）；算术 `stickerId`、坐车/跷跷板/盖碗贴纸可选；旧算术 emoji 保留；非法贴纸 ID 忽略，只降级奖励
-- `src/logic/stickerPool.ts`：25 个 ID 洗牌袋，发完才重洗；`public/stickers/sticker-*.svg` 独立资源，经 `base` 引用，不内嵌、不进 zip
-- `src/logic/appVersion.ts` / `src/composables/useAppVersions.ts` 用构建常量 `__APP_VERSION__` 和远端 `versions.json` 比较
-- `src/session/appSession.ts` 练习 / 完成 / 设置 / 坐车 / 跷跷板 / 盖碗 / 青蛙状态机；新开算式局才用 `stats.rangeMax`，`setRangeMax` 只写设置不重开当前局；坐车/跷跷板/盖碗/青蛙仍固定 10 以内，不读这个设置。跷跷板/小老鼠新开局和「再来一次」用 `makeNoZeroRound`，青蛙新开局和「再来一次」用 `makeFrogRound`，进行中含 0 的旧局和已经抽出的青蛙旧局都不改题。`switchPlay` 五玩法互切，已完成回对应完成页不新开；设置返回覆盖 frog / frogComplete。改算术模式未返回时重开算式和小老鼠，青蛙进行中的一局留下；坐车动画磁盘快照为已抵达的下一题 idle；跷跷板正确 `level`/`cheer` 快照已到下一题 idle，错误 `hold` 快照为原题 idle；盖碗/小老鼠开场 `bounce`/`cover` 只在内存播放，磁盘永远是已装好 idle；正确 `cheer` 快照已到下一题 idle 或完成页，错误 `shake` 快照为原题 idle 且输入已清；切走会 flush 开场与对错动画收尾，再切回不重播开场；`prefers-reduced-motion` 跳过跳动与装袋，直接 idle（袋面「？」或已输入数字），对错仍显示静态对勾/箭头并停留同样时长
+- `src/logic/stickerPool.ts` & `src/components/stickerAlbum.vue`：25 个 ID 洗牌袋，发完才重洗；`resolveUnlockedStickers` 支持从现有贴纸袋回推历史已得贴纸并在 5×5 `stickerAlbum` 弹窗展示；`public/stickers/sticker-*.svg` 独立资源
+- `src/logic/speakTask.ts` & `src/logic/soundEffects.ts`：预监听 `voiceschanged` 缓存中文语音包；`createSoundPlayer` 基于 `AudioContext` 零体积合成按键、跳跃、过关木琴音，受 `soundEnabled` 控制
+- `src/logic/appVersion.ts` / `src/composables/useAppVersions.ts` 用构建常量 `__APP_VERSION__` 和远端 `versions.json` 比较，前台 60 秒轮询并在 `visibilitychange` 后台挂起时自动暂停
+- `src/session/appSession.ts`、`src/session/sessionSnapshot.ts`、`src/session/sessionKeyboard.ts` 模块化管理练习 / 完成 / 设置 / 坐车 / 跷跷板 / 盖碗 / 青蛙状态机与全玩法物理键盘闭环；四个图形玩法完成页复用 `src/components/roundComplete.vue`；青蛙逐格跳跃期间仅在起跳与落定写盘，避免动画中途高频同步写 `localStorage`
 - `src/logic/playKind.ts` / `src/components/playSwitch.vue`：左上原生 select，选项「➕ 算式 / ⚖️ 跷跷板 / 🐭 小老鼠 / 🐸 青蛙 / 🚌 坐车」，value 仍是 practice/seesaw/bowl/frog/bus；设置页无下拉，仍显示静态「设置」
 - `src/logic/frogProblem.ts` / `frogMove.ts`：新局用 `makeFrogRound`，10 以内且 a、b、落点都不为 0，题目不重复。混合模式 10 题全程 `下一题.a = 上一题.answer`，到 10 只减、到 1 只加，能避开时不立刻用同样步数折返。只加/只减能接上就接上，落到 10 或 1（或该点已没有未用过的步）才换起点。进行中的旧局不重抽。荷叶 1–5 上排、10–6 下排折返。选中只记 `picked`，青蛙仍停在起点；确认后按数字一格一格跳。正确 `cheer` 1000ms 后下一题，错误溅水后回到起点并清空选择。磁盘快照把跳跃收成 idle：答对已到下一题，答错仍是本题。`prefers-reduced-motion` 不逐格跳，直接落到结果再进下一题或回起点
 - `src/logic/seesawProblem.ts` / `seesawMove.ts`：复用 `makeNoZeroRound` 出新题，□=`b`；左盘开题=`a`（存档字段仍叫 `play.right`，idle 原点必须是 a），右盘固定=`answer`；确认后左盘整批 `a±□`；倾角 `(right-left)*7` 夹在 ±28°；正确 `level` 420ms 回平后 `cheer` 1000ms 再下一题，错误停实际倾角 `hold` 800ms 再还原；磁盘快照把 `level`/`cheer` 收成下一题 idle，`hold` 收成原题 idle。旧档 0 变化题仍可继续
@@ -43,7 +44,7 @@
 
 ## 更新
 
-- 每 10 秒 `no-store` 拉 `/idea10_nb/versions.json?t=`
+- 前台每 60 秒（后台挂起自动暂停，切回前台立即刷新）`no-store` 拉 `/idea10_nb/versions.json?t=`
 - 远端版本号大于当前构建才提示；不把尚未加载的新版本写成 ack
 - 设置按钮右下 popover，内部 sticky「更新」；设置页打开时隐藏
 - 「更新」用 `_reload` 时间戳 `location.replace`，不注册 Service Worker；顶部 popover 与设置页同一 `applyUpdate`，有未完成进度也不再二次确认

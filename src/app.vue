@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive } from 'vue'
+import playSwitch from './components/playSwitch.vue'
+import stickerAlbum from './components/stickerAlbum.vue'
 import updatePopover from './components/updatePopover.vue'
 import { useAppVersions } from './composables/useAppVersions'
 import { useInstallPrompt } from './composables/useInstallPrompt'
-import playSwitch from './components/playSwitch.vue'
 import { playKindOf } from './logic/playKind'
-import { displayStickerId } from './logic/stickerPool'
+import { displayStickerId, resolveUnlockedStickers } from './logic/stickerPool'
 import { createAppSession } from './session/appSession'
+import { totalCompletedRounds } from './session/sessionSnapshot'
 import bowlCompleteView from './views/bowlCompleteView.vue'
 import bowlView from './views/bowlView.vue'
-import frogCompleteView from './views/frogCompleteView.vue'
-import frogView from './views/frogView.vue'
 import busCompleteView from './views/busCompleteView.vue'
 import busView from './views/busView.vue'
 import completeView from './views/completeView.vue'
+import frogCompleteView from './views/frogCompleteView.vue'
+import frogView from './views/frogView.vue'
 import parentSettingsView from './views/parentSettingsView.vue'
 import practiceView from './views/practiceView.vue'
 import seesawCompleteView from './views/seesawCompleteView.vue'
@@ -39,6 +41,20 @@ const busStickerId = computed(() => displayStickerId(state.busSticker, true))
 const seesawStickerId = computed(() => displayStickerId(state.seesawSticker, true))
 const bowlStickerId = computed(() => displayStickerId(state.bowlSticker, true))
 const frogStickerId = computed(() => displayStickerId(state.frogSticker, true))
+const unlockedList = computed(() =>
+  resolveUnlockedStickers({
+    saved: state.stats.unlockedStickers,
+    bag: state.stickerBag,
+    totalCompletedRounds: totalCompletedRounds(state.stats),
+    activeIds: [
+      state.stickerId || undefined,
+      state.busSticker || undefined,
+      state.seesawSticker || undefined,
+      state.bowlSticker || undefined,
+      state.frogSticker || undefined,
+    ],
+  }),
+)
 const reducedMotion = computed(
   () =>
     typeof window !== 'undefined' &&
@@ -54,12 +70,23 @@ function onUpdate() {
   applyUpdate()
 }
 
+function onOuterPointer(event: MouseEvent) {
+  if (state.view !== 'settings') return
+  const target = event.target as HTMLElement | null
+  if (!target) return
+  if (target === document.body || target === document.documentElement || target.id === 'app') {
+    session.closeSettings()
+  }
+}
+
 onMounted(() => {
   window.addEventListener('keydown', onKey)
+  window.addEventListener('click', onOuterPointer)
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('click', onOuterPointer)
   session.dispose()
 })
 </script>
@@ -74,6 +101,23 @@ onUnmounted(() => {
       />
       <p v-else class="brand">设置</p>
       <div v-if="state.view !== 'settings'" class="gear-wrap">
+        <button
+          type="button"
+          class="album-trigger"
+          data-top-album
+          aria-label="贴纸册"
+          @click="session.openAlbum()"
+        >
+          <svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 2.4 L14.9 8.3 L21.4 9.2 L16.7 13.8 L17.8 20.3 L12 17.2 L6.2 20.3 L7.3 13.8 L2.6 9.2 L9.1 8.3 Z"
+              fill="#f6c453"
+              stroke="#3b2a1a"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
         <button
           type="button"
           class="gear"
@@ -120,7 +164,9 @@ onUnmounted(() => {
       v-else-if="state.view === 'complete'"
       :sticker-id="mathStickerId"
       :emoji="mathStickerId ? '' : state.stickerEmoji"
+      :unlocked-count="unlockedList.length"
       @again="session.anotherRound"
+      @album="session.openAlbum"
     />
 
     <bus-view
@@ -137,7 +183,9 @@ onUnmounted(() => {
     <bus-complete-view
       v-else-if="state.view === 'busComplete'"
       :sticker-id="busStickerId"
+      :unlocked-count="unlockedList.length"
       @again="session.anotherBus"
+      @album="session.openAlbum"
     />
 
     <seesaw-view
@@ -152,7 +200,9 @@ onUnmounted(() => {
     <seesaw-complete-view
       v-else-if="state.view === 'seesawComplete'"
       :sticker-id="seesawStickerId"
+      :unlocked-count="unlockedList.length"
       @again="session.anotherSeesaw"
+      @album="session.openAlbum"
     />
 
     <bowl-view
@@ -167,7 +217,9 @@ onUnmounted(() => {
     <bowl-complete-view
       v-else-if="state.view === 'bowlComplete'"
       :sticker-id="bowlStickerId"
+      :unlocked-count="unlockedList.length"
       @again="session.anotherBowl"
+      @album="session.openAlbum"
     />
 
     <frog-view
@@ -180,13 +232,16 @@ onUnmounted(() => {
     <frog-complete-view
       v-else-if="state.view === 'frogComplete'"
       :sticker-id="frogStickerId"
+      :unlocked-count="unlockedList.length"
       @again="session.anotherFrog"
+      @album="session.openAlbum"
     />
 
     <parent-settings-view
       v-else-if="state.view === 'settings'"
       :mode="state.mode"
       :range-max="state.stats.rangeMax"
+      :sound-enabled="state.stats.soundEnabled !== false"
       :rounds-completed="state.stats.roundsCompleted"
       :first-try-correct="state.stats.firstTryCorrect"
       :hint-used="state.stats.hintUsed"
@@ -216,11 +271,18 @@ onUnmounted(() => {
       @close="session.closeSettings"
       @mode="session.setMode"
       @range="session.setRangeMax"
+      @sound="session.setSoundEnabled"
       @reset-ask="session.requestReset"
       @reset-cancel="session.cancelReset"
       @reset-confirm="session.confirmReset"
       @update="onUpdate"
       @install="requestInstall"
+    />
+
+    <sticker-album
+      v-if="state.albumOpen"
+      :unlocked="unlockedList"
+      @close="session.closeAlbum"
     />
   </div>
 </template>
@@ -230,15 +292,15 @@ onUnmounted(() => {
   width: min(28rem, 100%);
   min-height: 100dvh;
   margin: 0 auto;
-  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-    max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
 }
 
 .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 10px;
 }
 
@@ -260,16 +322,45 @@ onUnmounted(() => {
   position: relative;
   flex-shrink: 0;
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+.album-trigger {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 2.5px solid var(--line);
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    inset 0 -2px 0 #e5caa3,
+    0 4px 0 #9f7952,
+    0 6px 12px rgba(59, 42, 26, 0.1);
+}
+
+.album-trigger:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 2px 0 #9f7952;
+}
+
+.star-icon {
+  width: 24px;
+  height: 24px;
 }
 
 .gear {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 52px;
+  min-height: 50px;
   min-width: 56px;
-  padding: 6px 16px 8px 13px;
+  padding: 6px 15px 8px 12px;
   border: 2.5px solid var(--line);
   border-radius: 999px;
   background: linear-gradient(180deg, #fffdf9 0%, #f6e4c8 100%);
@@ -293,5 +384,33 @@ onUnmounted(() => {
   width: 19px;
   height: 19px;
   flex-shrink: 0;
+}
+
+@media (max-height: 680px) {
+  .shell {
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .top {
+    margin-bottom: 5px;
+  }
+
+  .album-trigger {
+    width: 42px;
+    height: 42px;
+  }
+
+  .gear {
+    min-height: 42px;
+    padding: 4px 12px 6px 10px;
+    font-size: 0.94rem;
+  }
+}
+
+@media (min-width: 760px) and (orientation: landscape) {
+  .shell {
+    width: min(50rem, 96vw);
+  }
 }
 </style>

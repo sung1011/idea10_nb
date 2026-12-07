@@ -48,10 +48,18 @@ describe('倾角与开题', () => {
 })
 
 describe('选数与确定', () => {
-  it('未确认不改盘面不改倾角', () => {
+  it('未确认不改盘面不改倾角，连续按单数字直接覆盖改数（1 后接 0 兼容 10）', () => {
     const play = addPlay()
     const right = play.right
+    expect(tapSeesawDigit(play, '3')).toBe(true)
+    expect(play.input).toBe('3')
     expect(tapSeesawDigit(play, '4')).toBe(true)
+    expect(play.input).toBe('4')
+    expect(tapSeesawDigit(play, '1')).toBe(true)
+    expect(tapSeesawDigit(play, '0')).toBe(true)
+    expect(play.input).toBe('10')
+    expect(tapSeesawDigit(play, '6')).toBe(true)
+    expect(play.input).toBe('6')
     expect(play.right).toBe(right)
     expect(play.motion).toBe('idle')
     expect(tapSeesawDelete(play)).toBe(true)

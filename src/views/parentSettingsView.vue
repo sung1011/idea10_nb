@@ -36,12 +36,14 @@ const props = defineProps<{
   installKind: InstallKind
   installGuide: string
   installBusy: boolean
+  soundEnabled?: boolean
 }>()
 
 const emit = defineEmits<{
   close: []
   mode: [value: Mode]
   range: [value: string]
+  sound: [enabled: boolean]
   resetAsk: []
   resetCancel: []
   resetConfirm: []
@@ -130,6 +132,28 @@ function commitRange() {
         <span>以内</span>
       </label>
       <p class="hint">只作用于普通算式，坐车、跷跷板、小老鼠、青蛙仍是 10 以内。</p>
+
+      <p class="label">音效</p>
+      <div class="sound-modes" role="radiogroup" aria-label="音效开关" data-sound-toggle>
+        <button
+          type="button"
+          class="chip"
+          :class="{ on: soundEnabled !== false }"
+          :aria-pressed="soundEnabled !== false"
+          @click="emit('sound', true)"
+        >
+          开启音效
+        </button>
+        <button
+          type="button"
+          class="chip"
+          :class="{ on: soundEnabled === false }"
+          :aria-pressed="soundEnabled === false"
+          @click="emit('sound', false)"
+        >
+          静音
+        </button>
+      </div>
 
       <p class="label">本机记录</p>
       <ul class="stats">
@@ -228,6 +252,9 @@ function commitRange() {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1.5px dashed rgba(59, 42, 26, 0.16);
 }
 
 .label,
@@ -292,6 +319,12 @@ function commitRange() {
 .modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sound-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 

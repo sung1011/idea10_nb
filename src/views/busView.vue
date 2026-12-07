@@ -518,4 +518,52 @@ onBeforeUnmount(() => {
     transform: translateY(-4px);
   }
 }
+
+@media (max-height: 680px) {
+  .bus {
+    gap: 5px;
+  }
+
+  .yard,
+  .pad {
+    min-height: 54px;
+    padding: 5px 8px;
+  }
+
+  .critter {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  .arrow {
+    height: 22px;
+  }
+
+  .arrow-wood {
+    width: 32px;
+    height: 22px;
+  }
+
+  .depart-wrap {
+    padding: 2px 0;
+  }
+
+  .depart-btn {
+    min-height: 54px;
+    padding: 6px 20px 8px;
+  }
+
+  .depart-label {
+    font-size: 1.45rem;
+  }
+}
+
+@media (min-width: 760px) and (orientation: landscape) {
+  .bus {
+    max-width: 34rem;
+    width: 100%;
+    margin: 0 auto;
+    gap: 6px;
+  }
+}
 </style>

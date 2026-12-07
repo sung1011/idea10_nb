@@ -68,12 +68,12 @@ const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 62px;
+  min-height: clamp(50px, 7.4dvh, 62px);
   padding: 4px 8px 6px;
   border: 2.5px solid var(--line);
   border-radius: 18px;
   background: linear-gradient(180deg, #fffefb 0%, #f7e7cf 100%);
-  font-size: 1.78rem;
+  font-size: clamp(1.5rem, 5.2vw, 1.78rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   box-shadow: var(--bevel-paper);
@@ -128,5 +128,27 @@ const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
     0 3px 0 rgba(59, 42, 26, 0.3);
   transform: none;
+}
+
+@media (max-height: 680px) {
+  .keypad {
+    gap: 6px;
+    padding: 0;
+  }
+
+  .key {
+    min-height: clamp(41px, 6.4dvh, 48px);
+    padding: 2px 6px 4px;
+    border-radius: 14px;
+    font-size: 1.35rem;
+  }
+
+  .key.muted {
+    font-size: 0.96rem;
+  }
+
+  .key.ok {
+    font-size: 1.08rem;
+  }
 }
 </style>
